@@ -537,66 +537,83 @@ function getDiscountInfo(p) {
 /* ============================================================ */
 /* Product Card                                                 */
 /* ============================================================ */
-function Card({ p, add }) {
+/* ============================================================ */
+/* Product Card                                                 */
+/* ============================================================ */
+function Card({ p, add, onQuickBuy }) {
   const isOutOfStock = isProductOutOfStock(p);
   const discount = getDiscountInfo(p);
   const hasSale = discount.percent > 0;
 
+  const handleQuickBuy = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (isOutOfStock) return;
+    onQuickBuy?.(p);
+  };
+
   return (
-    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-stone-200/80 bg-white shadow-sm transition-all duration-300 hover:border-stone-300 hover:shadow-lg sm:rounded-2xl sm:hover:-translate-y-1 sm:hover:shadow-xl">
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.15)]">
+      {/* পুরো কার্ড ক্লিকেবল — Link overlay */}
       <Link
         to={`/product/${p.slug}`}
-        className="relative block aspect-[4/5] overflow-hidden bg-stone-100"
+        className="absolute inset-0 z-10"
         aria-label={`View ${p.title}`}
-      >
+      />
+
+      {/* Image area */}
+      <div className="relative aspect-[4/5] overflow-hidden bg-gradient-to-br from-stone-100 to-stone-50">
         <img
           src={
             p.images?.[0] || "https://placehold.co/600x750?text=Take+It+Easy"
           }
           alt={p.title}
           loading="lazy"
-          className={`h-full w-full object-cover transition-transform duration-500 ease-out sm:duration-700 sm:group-hover:scale-105 ${
+          className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${
             isOutOfStock ? "opacity-60 grayscale" : ""
           }`}
         />
 
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/15 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
 
         {isOutOfStock ? (
-          <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] rounded-full bg-stone-900 px-2 py-1 text-[9px] font-extrabold uppercase leading-tight tracking-wide text-white shadow-sm sm:left-3 sm:top-3 sm:px-3 sm:text-[10px]">
+          <span className="absolute left-2 top-2 z-20 max-w-[calc(100%-1rem)] rounded-full bg-stone-900 px-2.5 py-1 text-[9px] font-extrabold uppercase leading-tight tracking-wide text-white shadow-lg sm:left-3 sm:top-3 sm:text-[10px]">
             Stock Out
           </span>
         ) : (
           hasSale && (
-            <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] rounded-full bg-orange-600 px-2 py-1 text-[9px] font-extrabold leading-tight text-white shadow-sm sm:left-3 sm:top-3 sm:px-3 sm:text-[10px] sm:tracking-wide">
+            <span className="absolute left-2 top-2 z-20 max-w-[calc(100%-1rem)] rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-2.5 py-1 text-[9px] font-extrabold leading-tight text-white shadow-lg sm:left-3 sm:top-3 sm:text-[10px] sm:tracking-wide">
               Save ৳
               {Math.max(
                 0,
                 discount.original - Number(p.price || 0),
-              ).toLocaleString("en-BD")}{" "}
-              Tk
+              ).toLocaleString("en-BD")}
             </span>
           )
         )}
 
-        <span className="absolute bottom-3 right-3 hidden h-10 w-10 translate-y-2 place-items-center rounded-full bg-white text-stone-900 opacity-0 shadow-lg transition-all duration-300 sm:grid sm:group-hover:translate-y-0 sm:group-hover:opacity-100">
-          <ArrowUpRight size={19} aria-hidden="true" />
-        </span>
-      </Link>
+        {hasSale && (
+          <span className="absolute right-2 top-2 z-20 rounded-full bg-white/95 px-2 py-1 text-[9px] font-extrabold text-orange-600 shadow-sm backdrop-blur sm:right-3 sm:top-3 sm:text-[10px]">
+            {discount.percent}% OFF
+          </span>
+        )}
 
-      <div className="flex flex-1 flex-col p-2.5 sm:p-4 lg:p-5">
+        <span className="pointer-events-none absolute bottom-3 right-3 z-20 hidden h-10 w-10 translate-y-2 place-items-center rounded-full bg-white text-stone-900 opacity-0 shadow-lg transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100 sm:grid">
+          <ArrowUpRight size={18} aria-hidden="true" />
+        </span>
+      </div>
+
+      {/* Content */}
+      <div className="relative z-20 flex flex-1 flex-col p-3 sm:p-4 lg:p-5">
         {p.category && (
           <p className="mb-1.5 truncate text-[9px] font-bold uppercase tracking-wider text-stone-500 sm:mb-2 sm:text-[10px] sm:tracking-[0.16em]">
             {p.category}
           </p>
         )}
 
-        <Link
-          to={`/product/${p.slug}`}
-          className="line-clamp-2 min-h-[2.5rem] break-words text-[13px] font-semibold leading-5 text-stone-900 transition-colors hover:text-orange-700 sm:min-h-[3rem] sm:text-base sm:leading-6 lg:text-[17px]"
-        >
+        <h3 className="line-clamp-2 min-h-[2.5rem] break-words text-[13px] font-semibold leading-5 text-stone-900 transition-colors group-hover:text-orange-700 sm:min-h-[3rem] sm:text-base sm:leading-6 lg:text-[17px]">
           {p.title}
-        </Link>
+        </h3>
 
         <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:mt-3 sm:gap-x-2">
           <strong className="text-base font-extrabold leading-tight tracking-tight text-stone-950 sm:text-lg">
@@ -615,25 +632,24 @@ function Card({ p, add }) {
             type="button"
             disabled
             aria-label="স্টক শেষ"
-            className="mt-3 flex min-h-10 w-full min-w-0 cursor-not-allowed items-center justify-center gap-1 rounded-lg border border-stone-200 bg-stone-100 px-1.5 py-2 text-[11px] font-semibold leading-none text-stone-400 sm:mt-5 sm:min-h-11 sm:gap-2 sm:rounded-xl sm:px-3 sm:py-3 sm:text-sm"
+            className="relative z-20 mt-3 flex min-h-10 w-full items-center justify-center gap-1 rounded-xl border border-stone-200 bg-stone-100 px-2 py-2 text-[11px] font-semibold leading-none text-stone-400 sm:mt-5 sm:min-h-11 sm:gap-2 sm:px-3 sm:py-3 sm:text-sm"
           >
+            <XCircle size={14} className="hidden shrink-0 sm:block" />
             <span className="hind whitespace-nowrap">স্টক শেষ</span>
           </button>
         ) : (
           <button
             type="button"
-            onClick={() => add(p)}
-            aria-label={`কার্টে যোগ করুন: ${p.title}`}
-            className="mt-3 flex min-h-10 w-full min-w-0 items-center justify-center gap-1 rounded-lg bg-stone-950 px-1.5 py-2 text-[11px] font-semibold leading-none text-white transition-colors duration-200 hover:bg-orange-600 focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-[0.98] sm:mt-5 sm:min-h-11 sm:gap-2 sm:rounded-xl sm:px-3 sm:py-3 sm:text-sm"
+            onClick={handleQuickBuy}
+            aria-label={`Buy now: ${p.title}`}
+            className="relative z-20 mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-stone-900 to-stone-800 px-2 py-2 text-[11px] font-bold leading-none text-white shadow-sm transition-all duration-200 hover:from-orange-500 hover:to-orange-600 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-[0.98] sm:mt-5 sm:min-h-11 sm:gap-2 sm:px-3 sm:py-3 sm:text-sm"
           >
             <ShoppingBag
               size={14}
               className="hidden shrink-0 sm:block"
               aria-hidden="true"
             />
-
-            <span className="hind whitespace-nowrap">কার্টে যোগ করুন</span>
-
+            <span className="whitespace-nowrap">Buy Now</span>
             <ArrowUpRight
               size={14}
               aria-hidden="true"
@@ -643,6 +659,247 @@ function Card({ p, add }) {
         )}
       </div>
     </article>
+  );
+}
+
+/* ============================================================ */
+/* Quick Buy Modal                                              */
+/* ============================================================ */
+function QuickBuyModal({ product, add, onClose }) {
+  const p = product;
+  const images = p.images?.length
+    ? p.images
+    : ["https://placehold.co/600x750?text=Take+It+Easy"];
+
+  const sizes = p.sizes || [];
+  const firstAvailable =
+    sizes.find((s) => isSizeAvailable(p, s)) || sizes[0] || "";
+
+  const [selectedSize, setSelectedSize] = useState(firstAvailable);
+  const [quantity, setQuantity] = useState(1);
+  const [activeImg, setActiveImg] = useState(0);
+
+  const discount = getDiscountInfo(p);
+  const isOutOfStock = isProductOutOfStock(p);
+
+  const sizeStock = selectedSize
+    ? getSizeStock(p, selectedSize)
+    : Number(p.stock || 0);
+
+  const maxQty = Math.max(1, sizeStock);
+  const unitPrice = Number(p.price || 0);
+  const lineTotal = unitPrice * quantity;
+
+  useEffect(() => {
+    if (quantity > maxQty) setQuantity(maxQty);
+  }, [maxQty, quantity]);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [onClose]);
+
+  const handleBuy = () => {
+    if (sizes.length && !selectedSize) {
+      msg("Please select a size.", "warning");
+      return;
+    }
+    if (sizes.length && !isSizeAvailable(p, selectedSize)) {
+      msg(`${selectedSize} সাইজ স্টক আউট।`, "warning");
+      return;
+    }
+
+    for (let i = 0; i < quantity; i++) {
+      add(p, selectedSize, i === 0);
+    }
+    onClose();
+  };
+
+  const handleViewDetails = () => {
+    onClose();
+    location.href = `/product/${p.slug}`;
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      onClick={onClose}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Quick buy"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="relative flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:max-h-[90vh] sm:flex-row sm:rounded-2xl"
+      >
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="absolute right-3 top-3 z-30 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-stone-700 shadow-md backdrop-blur transition hover:bg-stone-100 hover:text-stone-900"
+        >
+          <X size={18} />
+        </button>
+
+        <div className="relative flex w-full shrink-0 items-center justify-center bg-gradient-to-br from-stone-100 to-stone-50 p-4 sm:w-2/5 sm:p-6">
+          <div className="relative aspect-[4/5] w-full max-w-[280px] overflow-hidden rounded-xl bg-white shadow-sm sm:max-w-none">
+            <img
+              src={images[activeImg]}
+              alt={p.title}
+              className="h-full w-full object-cover"
+            />
+            {discount.percent > 0 && (
+              <span className="absolute left-2 top-2 rounded-full bg-orange-600 px-2 py-1 text-[10px] font-extrabold text-white shadow">
+                {discount.percent}% OFF
+              </span>
+            )}
+          </div>
+
+          {images.length > 1 && (
+            <div className="absolute bottom-4 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full bg-white/80 px-2 py-1.5 backdrop-blur">
+              {images.slice(0, 5).map((src, i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setActiveImg(i)}
+                  aria-label={`Image ${i + 1}`}
+                  className={`h-2 rounded-full transition-all ${
+                    activeImg === i
+                      ? "w-5 bg-orange-500"
+                      : "w-2 bg-stone-300 hover:bg-stone-400"
+                  }`}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 sm:p-6">
+          {p.category && (
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-orange-600">
+              {p.category}
+            </p>
+          )}
+
+          <h2 className="mt-1 break-words text-lg font-extrabold leading-snug text-stone-900 sm:text-xl">
+            {p.title}
+          </h2>
+
+          <div className="mt-2 flex flex-wrap items-baseline gap-2">
+            <span className="text-xl font-black text-stone-950 sm:text-2xl">
+              {money(unitPrice)}
+            </span>
+            {discount.percent > 0 && (
+              <del className="text-sm text-stone-400">
+                {money(discount.original)}
+              </del>
+            )}
+          </div>
+
+          {sizes.length > 0 && (
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between">
+                <b className="text-sm text-stone-900">Size</b>
+                <span className="text-[11px] text-stone-500">
+                  {selectedSize
+                    ? `Stock: ${getSizeStock(p, selectedSize)}`
+                    : "Select a size"}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {sizes.map((s) => {
+                  const out = getSizeStock(p, s) <= 0;
+                  const active = s === selectedSize;
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      disabled={out}
+                      onClick={() => setSelectedSize(s)}
+                      className={`min-w-11 rounded-lg border px-3 py-2 text-sm font-semibold transition ${
+                        active
+                          ? "border-stone-900 bg-stone-900 text-white"
+                          : "border-stone-300 bg-white text-stone-800 hover:border-stone-900"
+                      } ${out ? "cursor-not-allowed opacity-40 line-through" : ""}`}
+                    >
+                      {s}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="mt-4">
+            <b className="mb-2 block text-sm text-stone-900">Quantity</b>
+            <div className="inline-flex h-11 items-center overflow-hidden rounded-lg border border-stone-300">
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                disabled={quantity <= 1}
+                aria-label="Decrease quantity"
+                className="h-full w-11 text-lg font-medium transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                −
+              </button>
+              <span className="flex h-full min-w-12 items-center justify-center border-x border-stone-300 px-3 text-sm font-bold tabular-nums">
+                {quantity}
+              </span>
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+                disabled={quantity >= maxQty}
+                aria-label="Increase quantity"
+                className="h-full w-11 text-lg font-medium transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-30"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-dashed border-stone-200 pt-3">
+            <span className="text-sm text-stone-500">Subtotal</span>
+            <span className="text-lg font-black text-orange-600 tabular-nums">
+              {money(lineTotal)}
+            </span>
+          </div>
+
+          <div className="mt-4 flex flex-col gap-2">
+            <button
+              type="button"
+              onClick={handleBuy}
+              disabled={isOutOfStock || (sizes.length > 0 && !selectedSize)}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-orange-500 to-orange-600 px-5 py-3 text-sm font-extrabold text-white shadow-sm transition hover:from-orange-600 hover:to-orange-700 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <ShoppingBag size={17} />
+              Buy Now · {money(lineTotal)}
+            </button>
+
+            <button
+              type="button"
+              onClick={handleViewDetails}
+              className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-bold text-stone-800 transition hover:border-stone-900 hover:bg-stone-50"
+            >
+              View full details
+              <ArrowUpRight size={15} />
+            </button>
+          </div>
+
+          {p.description && (
+            <p className="mt-4 line-clamp-3 text-xs leading-6 text-stone-500">
+              {p.description}
+            </p>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -674,6 +931,7 @@ function Home() {
   const [sections, setSections] = useState([]);
   const [slide, setSlide] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [quickBuyProduct, setQuickBuyProduct] = useState(null);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -910,12 +1168,25 @@ function Home() {
 
               <div className="grid">
                 {secProducts.map((p) => (
-                  <Card key={p._id} p={p} add={add} />
+                  <Card
+                    key={p._id}
+                    p={p}
+                    add={add}
+                    onQuickBuy={(prod) => setQuickBuyProduct(prod)}
+                  />
                 ))}
               </div>
             </section>
           );
         })
+      )}
+
+      {quickBuyProduct && (
+        <QuickBuyModal
+          product={quickBuyProduct}
+          add={add}
+          onClose={() => setQuickBuyProduct(null)}
+        />
       )}
     </main>
   );
@@ -937,6 +1208,7 @@ function Products() {
   const [maxPrice, setMaxPrice] = useState(10000);
   const [visible, setVisible] = useState(12);
   const [showFilters, setShowFilters] = useState(false);
+  const [quickBuyProduct, setQuickBuyProduct] = useState(null);
 
   // ✅ URL-এর q পরিবর্তন হলে আপডেট
   useEffect(() => {
@@ -1115,7 +1387,12 @@ function Products() {
             <>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
                 {filtered.slice(0, visible).map((p) => (
-                  <Card key={p._id} p={p} add={add} />
+                  <Card
+                    key={p._id}
+                    p={p}
+                    add={add}
+                    onQuickBuy={(prod) => setQuickBuyProduct(prod)}
+                  />
                 ))}
               </div>
 
@@ -1134,6 +1411,14 @@ function Products() {
           )}
         </div>
       </div>
+
+      {quickBuyProduct && (
+        <QuickBuyModal
+          product={quickBuyProduct}
+          add={add}
+          onClose={() => setQuickBuyProduct(null)}
+        />
+      )}
     </main>
   );
 }
