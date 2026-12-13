@@ -1060,7 +1060,6 @@ function TopSellingCard({ p, add, onQuickBuy }) {
     </article>
   );
 }
-s;
 
 /* ============================================================ */
 /* Home Page                                                    */
