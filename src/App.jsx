@@ -666,6 +666,7 @@ function Card({ p, add, onQuickBuy }) {
 /* Quick Buy Modal                                              */
 /* ============================================================ */
 function QuickBuyModal({ product, add, onClose }) {
+  const navigate = useNavigate();
   const p = product;
   const images = p.images?.length
     ? p.images
@@ -720,6 +721,7 @@ function QuickBuyModal({ product, add, onClose }) {
       add(p, selectedSize, i === 0);
     }
     onClose();
+    navigate("/checkout");
   };
 
   const handleViewDetails = () => {
@@ -924,106 +926,141 @@ function Heading({ tag, title, desc }) {
 /* Top Selling horizontal product card                           */
 /* ============================================================ */
 
+/* ============================================================ */
+/* Top Selling vertical product card                            */
+/* ============================================================ */
 function TopSellingCard({ p, add, onQuickBuy }) {
   const out = isProductOutOfStock(p);
   const discount = getDiscountInfo(p);
   const hasSale = discount.percent > 0;
+  const navigate = useNavigate(); // ✅ SPA navigation
 
-  const handleQuickBuy = (e) => {
+  const handleBuyNow = (e) => {
     e.preventDefault();
     e.stopPropagation();
     if (out) return;
-    onQuickBuy?.(p);
+
+    // ✅ সাইজ থাকলে কুইক বাই মোডাল ওপেন হবে (যেখানে সাইজ সিলেক্ট করে চেকআউটে যাবে)
+    // ✅ সাইজ না থাকলে সরাসরি কার্টে যোগ হয়ে চেকআউটে চলে যাবে
+    if (p.sizes?.length) {
+      onQuickBuy?.(p);
+    } else {
+      add(p, "", false); // টোস্ট ছাড়া কার্টে যোগ
+      navigate("/checkout");
+    }
   };
 
   return (
-    <article className="group relative flex h-full min-w-0 flex-row overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm transition-all duration-300 hover:border-orange-200 hover:shadow-md">
-      {/* Product Image */}
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.15)]">
+      {/* পুরো কার্ড ক্লিকেবল — Link overlay */}
       <Link
         to={`/product/${p.slug}`}
-        className="relative block w-[45%] shrink-0 overflow-hidden bg-stone-50 p-3 sm:w-[40%] sm:p-4"
+        className="absolute inset-0 z-10"
         aria-label={`View ${p.title}`}
-      >
+      />
+
+      {/* Image area */}
+      <div className="relative aspect-[4/5] overflow-hidden bg-gradient-to-br from-stone-100 to-stone-50">
         <img
           src={
             p.images?.[0] || "https://placehold.co/600x750?text=Take+It+Easy"
           }
           alt={p.title}
           loading="lazy"
-          className={`h-full w-full object-contain transition-transform duration-700 ease-out group-hover:scale-105 ${
+          className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${
             out ? "opacity-60 grayscale" : ""
           }`}
         />
-      </Link>
 
-      {/* Product Details */}
-      <div className="relative z-20 flex min-w-0 flex-1 flex-col justify-center p-3 sm:p-4">
-        {/* Best Selling Badge */}
-        <span className="absolute right-0 top-0 rounded-bl-lg bg-red-600 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white sm:px-3 sm:py-1.5 sm:text-[10px]">
-          <TrendingUp size={10} className="mr-1 inline" />
-          Best Selling
-        </span>
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
 
+        {/* Badges */}
+        {out ? (
+          <span className="absolute left-2 top-2 z-20 max-w-[calc(100%-1rem)] rounded-full bg-stone-900 px-2.5 py-1 text-[9px] font-extrabold uppercase leading-tight tracking-wide text-white shadow-lg sm:left-3 sm:top-3 sm:text-[10px]">
+            Stock Out
+          </span>
+        ) : (
+          hasSale && (
+            <span className="absolute left-2 top-2 z-20 max-w-[calc(100%-1rem)] rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-2.5 py-1 text-[9px] font-extrabold leading-tight text-white shadow-lg sm:left-3 sm:top-3 sm:text-[10px] sm:tracking-wide">
+              Save ৳
+              {Math.max(
+                0,
+                discount.original - Number(p.price || 0),
+              ).toLocaleString("en-BD")}
+            </span>
+          )
+        )}
+
+        {hasSale && (
+          <span className="absolute right-2 top-2 z-20 rounded-full bg-white/95 px-2 py-1 text-[9px] font-extrabold text-orange-600 shadow-sm backdrop-blur sm:right-3 sm:top-3 sm:text-[10px]">
+            {discount.percent}% OFF
+          </span>
+        )}
+      </div>
+
+      {/* Content */}
+      <div className="relative z-20 flex flex-1 flex-col p-3 sm:p-4">
         {p.category && (
-          <p className="mb-1 truncate text-[9px] font-bold uppercase tracking-[0.16em] text-stone-500 sm:text-[10px]">
+          <p className="mb-1.5 truncate text-[9px] font-bold uppercase tracking-wider text-stone-500 sm:mb-2 sm:text-[10px] sm:tracking-[0.16em]">
             {p.category}
           </p>
         )}
 
         <Link
           to={`/product/${p.slug}`}
-          className="line-clamp-2 pr-14 text-sm font-bold leading-snug text-stone-900 transition-colors hover:text-orange-700 sm:text-base"
+          className="line-clamp-2 min-h-[2.5rem] break-words text-[13px] font-semibold leading-5 text-stone-900 transition-colors group-hover:text-orange-700 sm:min-h-[3rem] sm:text-base sm:leading-6"
         >
           {p.title}
         </Link>
 
-        {/* Price */}
-        <div className="mt-1.5 flex flex-wrap items-baseline gap-2 sm:mt-2">
-          <strong className="text-base font-extrabold text-orange-600 sm:text-lg">
+        <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:mt-3 sm:gap-x-2">
+          <strong className="text-base font-extrabold leading-tight tracking-tight text-stone-950 sm:text-lg">
             {money(p.price)}
           </strong>
 
           {hasSale && (
-            <del className="text-xs font-medium text-stone-400 sm:text-sm">
+            <del className="text-[11px] font-medium text-stone-400 sm:text-sm">
               {money(discount.original)}
             </del>
           )}
         </div>
 
-        {/* Buttons */}
+        {/* Buy Now Button */}
         {out ? (
           <button
             type="button"
             disabled
-            className="mt-3 flex min-h-[36px] w-full items-center justify-center rounded-md border border-neutral-200 bg-neutral-100 px-3 py-1.5 text-xs font-semibold text-neutral-400 sm:mt-4 sm:min-h-[40px] sm:text-sm"
+            aria-label="স্টক শেষ"
+            className="relative z-20 mt-3 flex min-h-10 w-full items-center justify-center gap-1 rounded-xl border border-stone-200 bg-stone-100 px-2 py-2 text-[11px] font-semibold leading-none text-stone-400 sm:mt-5 sm:min-h-11 sm:gap-2 sm:px-3 sm:py-3 sm:text-sm"
           >
-            Stock Out
+            <XCircle size={14} className="hidden shrink-0 sm:block" />
+            <span className="hind whitespace-nowrap">স্টক শেষ</span>
           </button>
         ) : (
-          <div className="mt-3 flex flex-col gap-2 sm:mt-4">
-            <button
-              type="button"
-              onClick={() => (p.sizes?.length ? onQuickBuy?.(p) : add(p))}
-              className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1.5 text-[11px] font-bold text-neutral-700 transition-all hover:border-orange-500 hover:text-orange-600 sm:min-h-[40px] sm:text-xs"
-            >
-              <ShoppingBag size={14} />
-              <span>Add to Cart</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={handleQuickBuy}
-              className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-md bg-orange-500 px-2 py-1.5 text-[11px] font-bold text-white transition-all hover:bg-orange-600 sm:min-h-[40px] sm:text-xs"
-            >
-              <ShoppingBag size={14} />
-              <span>Buy Now</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            aria-label={`Buy now: ${p.title}`}
+            className="relative z-20 mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1c1917] px-2 py-2 text-[11px] font-bold leading-none text-white shadow-sm transition-all duration-200 hover:bg-[#F54900] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-[0.98] sm:mt-5 sm:min-h-11 sm:gap-2 sm:px-3 sm:py-3 sm:text-sm"
+          >
+            <ShoppingBag
+              size={14}
+              className="hidden shrink-0 sm:block"
+              aria-hidden="true"
+            />
+            <span className="whitespace-nowrap">Buy Now</span>
+            <ArrowUpRight
+              size={14}
+              aria-hidden="true"
+              className="hidden shrink-0 sm:block"
+            />
+          </button>
         )}
       </div>
     </article>
   );
 }
+s;
 
 /* ============================================================ */
 /* Home Page                                                    */
@@ -1273,7 +1310,7 @@ function Home() {
               </div>
 
               {sec.layout === "top-selling" ? (
-                <div className="grid grid-cols-1 gap-5">
+                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
                   {secProducts.map((p) => (
                     <TopSellingCard
                       key={p._id}
@@ -1284,7 +1321,7 @@ function Home() {
                   ))}
                 </div>
               ) : (
-                <div className="grid">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
                   {secProducts.map((p) => (
                     <Card
                       key={p._id}
