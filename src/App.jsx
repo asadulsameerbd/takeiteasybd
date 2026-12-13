@@ -927,7 +927,7 @@ function TopSellingCard({ p, add, onQuickBuy }) {
   const discount = getDiscountInfo(p);
   return (
     <article className="tie-top-selling-card">
-      <span className="tie-top-selling-badge">
+      <span className="tie-top-selling-badge rounded-full bg-gradient-to-r from-orange-500 to-red-500">
         <span>♨</span> Best Selling
       </span>
       <Link
@@ -939,10 +939,14 @@ function TopSellingCard({ p, add, onQuickBuy }) {
           src={p.images?.[0] || "https://placehold.co/400x400?text=Product"}
           alt={p.title}
           loading="lazy"
+          className="rounded-xl "
         />
       </Link>
       <div className="tie-top-selling-info">
-        <Link to={`/product/${p.slug}`} className="tie-top-selling-name">
+        <Link
+          to={`/product/${p.slug}`}
+          className="tie-top-selling-name hover:text-[#CA3500]"
+        >
           {p.title}
         </Link>
         <div className="tie-top-selling-price">
