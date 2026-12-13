@@ -951,7 +951,7 @@ function TopSellingCard({ p, add, onQuickBuy }) {
   };
 
   return (
-    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.15)]">
+    <article className="group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.15)]">
       <Link
         to={`/product/${p.slug}`}
         className="absolute inset-0 z-10"
@@ -1060,61 +1060,6 @@ function TopSellingCard({ p, add, onQuickBuy }) {
   );
 }
 
-function PromoSection() {
-  return (
-    <section className="wrap py-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Orange Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500 to-orange-400 p-6 sm:p-8 text-white min-h-[200px] flex flex-col justify-center">
-          <span className="inline-flex w-max items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur mb-3">
-            ONLY THIS WEEK <ArrowUpRight size={14} />
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight max-w-[200px]">
-            Fresh from the farm to your doorstep
-          </h2>
-          <p className="mt-2 text-sm text-white/90 max-w-[220px]">
-            Handpicked organic fruits, vegetables & everyday essentials
-          </p>
-          <button className="mt-4 w-max rounded-full bg-white px-5 py-2 text-sm font-bold text-orange-600 shadow-sm hover:bg-gray-100 transition">
-            Shop Now <ArrowRight size={16} className="inline ml-1" />
-          </button>
-          {/* Placeholder for Image */}
-          <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
-            <img
-              src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80"
-              alt="Groceries"
-              className="h-full w-full object-cover mask-image-gradient"
-            />
-          </div>
-        </div>
-
-        {/* Yellow Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-400 p-6 sm:p-8 text-neutral-900 min-h-[200px] flex flex-col justify-center">
-          <span className="inline-flex w-max items-center gap-1 rounded-full bg-white/40 px-3 py-1 text-xs font-bold backdrop-blur mb-3">
-            Only This Week <ArrowUpRight size={14} />
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight max-w-[220px]">
-            Make your grocery shopping easy with us
-          </h2>
-          <p className="mt-2 text-sm text-neutral-800/80 max-w-[220px]">
-            A different kind of grocery store
-          </p>
-          <button className="mt-4 w-max rounded-full bg-white px-5 py-2 text-sm font-bold text-neutral-900 shadow-sm hover:bg-gray-100 transition">
-            Shop Now <ArrowRight size={16} className="inline ml-1" />
-          </button>
-          {/* Placeholder for Image */}
-          <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
-            <img
-              src="https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=600&q=80"
-              alt="Momos"
-              className="h-full w-full object-cover mask-image-gradient"
-            />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
 /* ============================================================ */
 /* Home Page                                                    */
 /* ============================================================ */
@@ -1296,8 +1241,6 @@ function Home() {
         </div>
       </section>
 
-      <PromoSection />
-
       {/* ✅ সার্চ সেকশন (গ্যাপ কমানো হয়েছে) */}
       <section
         className="wrap tie-home-search"
@@ -1365,15 +1308,17 @@ function Home() {
               </div>
 
               {sec.layout === "top-selling" ? (
-                <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
-                  {secProducts.map((p) => (
-                    <TopSellingCard
-                      key={p._id}
-                      p={p}
-                      add={add}
-                      onQuickBuy={(prod) => setQuickBuyProduct(prod)}
-                    />
-                  ))}
+                <div className="top-selling-full-width">
+                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
+                    {secProducts.map((p) => (
+                      <TopSellingCard
+                        key={p._id}
+                        p={p}
+                        add={add}
+                        onQuickBuy={(prod) => setQuickBuyProduct(prod)}
+                      />
+                    ))}
+                  </div>
                 </div>
               ) : (
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">

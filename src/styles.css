@@ -2121,3 +2121,19 @@ main.wrap.page.tie-account-page {
     padding-top: 20px !important;
   }
 }
+
+/* ============ FULL WIDTH TOP SELLING SECTION ============ */
+/* এই ক্লাসটি শুধুমাত্র Top Selling সেকশনের জন্য ব্যবহৃত হবে */
+.top-selling-full-width {
+  width: 100%;
+  max-width: 100%;
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+@media (min-width: 768px) {
+  .top-selling-full-width {
+    padding-left: 32px;
+    padding-right: 32px;
+  }
+}
