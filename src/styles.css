@@ -2121,3 +2121,182 @@ main.wrap.page.tie-account-page {
     padding-top: 20px !important;
   }
 }
+
+/* ============ TOP SELLING PRODUCTS SECTION ============ */
+.wrap.section:has(.tie-top-selling-grid) .sectitle {
+  justify-content: center;
+  text-align: center;
+  margin-bottom: 26px;
+}
+.wrap.section:has(.tie-top-selling-grid) .sectitle > a {
+  display: none;
+}
+.tie-top-selling-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.tie-top-selling-card {
+  min-width: 0;
+  min-height: 230px;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(145px, 32%) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding: 24px 26px;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid rgba(231, 229, 228, 0.7);
+  border-radius: 3px;
+}
+.tie-top-selling-badge {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  color: #fff;
+  background: #d90000;
+  font-size: 12px;
+  line-height: 1.2;
+  font-weight: 800;
+}
+.tie-top-selling-image {
+  display: flex;
+  width: 100%;
+  height: 180px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+.tie-top-selling-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  transition: transform 0.25s ease;
+}
+.tie-top-selling-image:hover img {
+  transform: scale(1.05);
+}
+.tie-top-selling-info {
+  min-width: 0;
+  padding-top: 4px;
+}
+.tie-top-selling-name {
+  display: block;
+  color: #171717;
+  font-size: clamp(16px, 1.45vw, 21px);
+  font-weight: 700;
+  line-height: 1.35;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.tie-top-selling-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 9px;
+  margin-top: 13px;
+  color: #e98b2b;
+  font-size: 19px;
+  font-weight: 800;
+}
+.tie-top-selling-price del {
+  color: #d1a06c;
+  font-size: 15px;
+}
+.tie-top-selling-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.tie-top-selling-actions button {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 14px;
+  border: 1px solid #e99035;
+  border-radius: 5px;
+  color: #e99035;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  transition: 0.2s ease;
+}
+.tie-top-selling-actions .tie-top-selling-buy {
+  color: #fff;
+  background: #f28b20;
+  border-color: #f28b20;
+}
+.tie-top-selling-actions button:hover:not(:disabled) {
+  filter: brightness(0.95);
+  transform: translateY(-1px);
+}
+.tie-top-selling-actions button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+@media (max-width: 900px) {
+  .tie-top-selling-card {
+    grid-template-columns: minmax(110px, 34%) minmax(0, 1fr);
+    padding: 20px 16px;
+    gap: 12px;
+  }
+  .tie-top-selling-image {
+    height: 150px;
+  }
+  .tie-top-selling-actions {
+    gap: 7px;
+  }
+  .tie-top-selling-actions button {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 640px) {
+  .tie-top-selling-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .tie-top-selling-card {
+    min-height: 175px;
+    grid-template-columns: 34% minmax(0, 1fr);
+    padding: 20px 12px 14px;
+    gap: 10px;
+  }
+  .tie-top-selling-image {
+    height: 135px;
+  }
+  .tie-top-selling-name {
+    font-size: 15px;
+  }
+  .tie-top-selling-price {
+    margin-top: 8px;
+    font-size: 16px;
+    gap: 6px;
+  }
+  .tie-top-selling-price del {
+    font-size: 12px;
+  }
+  .tie-top-selling-actions {
+    margin-top: 10px;
+    gap: 6px;
+  }
+  .tie-top-selling-actions button {
+    min-height: 34px;
+    padding: 6px 8px;
+    gap: 4px;
+    font-size: 10px;
+  }
+  .tie-top-selling-badge {
+    padding: 6px 9px;
+    font-size: 10px;
+  }
+}

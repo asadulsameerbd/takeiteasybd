@@ -537,6 +537,9 @@ function getDiscountInfo(p) {
 /* ============================================================ */
 /* Product Card                                                 */
 /* ============================================================ */
+/* ============================================================ */
+/* Product Card                                                 */
+/* ============================================================ */
 function Card({ p, add, onQuickBuy }) {
   const isOutOfStock = isProductOutOfStock(p);
   const discount = getDiscountInfo(p);
@@ -664,8 +667,6 @@ function Card({ p, add, onQuickBuy }) {
 /* ============================================================ */
 function QuickBuyModal({ product, add, onClose }) {
   const p = product;
-  const navigate = useNavigate(); // ✅ SPA navigation
-
   const images = p.images?.length
     ? p.images
     : ["https://placehold.co/600x750?text=Take+It+Easy"];
@@ -715,23 +716,15 @@ function QuickBuyModal({ product, add, onClose }) {
       return;
     }
 
-    // ✅ cart-এ add (toast/pixel ছাড়া — duplicate এড়াতে)
     for (let i = 0; i < quantity; i++) {
-      add(p, selectedSize, false);
+      add(p, selectedSize, i === 0);
     }
-
-    // ✅ pixel AddToCart একবার fire (সঠিক quantity সহ)
-    pixel.addToCart(p, quantity, selectedSize);
-
     onClose();
-
-    // ✅ সরাসরি checkout-এ navigate
-    navigate("/checkout");
   };
 
   const handleViewDetails = () => {
     onClose();
-    navigate(`/product/${p.slug}`); // ✅ SPA navigation
+    location.href = `/product/${p.slug}`;
   };
 
   return (
@@ -926,99 +919,56 @@ function Heading({ tag, title, desc }) {
     </div>
   );
 }
-
 /* ============================================================ */
-/* 🔥 NEW: Top Selling Section Component                        */
+/* Top Selling horizontal product card                           */
 /* ============================================================ */
-function TopSellingSection({ products, add, onQuickBuy }) {
-  if (!products || products.length === 0) return null;
-
+function TopSellingCard({ p, add, onQuickBuy }) {
+  const out = isProductOutOfStock(p);
+  const discount = getDiscountInfo(p);
   return (
-    <section className="wrap section py-8">
-      <div className="mb-6 flex flex-col items-center justify-center text-center">
-        <h2 className="text-2xl font-extrabold text-neutral-900 sm:text-3xl">
-          Top Selling Products
-        </h2>
+    <article className="tie-top-selling-card">
+      <span className="tie-top-selling-badge">
+        <span>♨</span> Best Selling
+      </span>
+      <Link
+        to={`/product/${p.slug}`}
+        className="tie-top-selling-image"
+        aria-label={`View ${p.title}`}
+      >
+        <img
+          src={p.images?.[0] || "https://placehold.co/400x400?text=Product"}
+          alt={p.title}
+          loading="lazy"
+        />
+      </Link>
+      <div className="tie-top-selling-info">
+        <Link to={`/product/${p.slug}`} className="tie-top-selling-name">
+          {p.title}
+        </Link>
+        <div className="tie-top-selling-price">
+          {discount.percent > 0 && <del>{money(discount.original)}</del>}
+          <strong>{money(p.price)}</strong>
+        </div>
+        <div className="tie-top-selling-actions">
+          <button
+            type="button"
+            className="tie-top-selling-cart"
+            disabled={out}
+            onClick={() => (p.sizes?.length ? onQuickBuy(p) : add(p))}
+          >
+            <ShoppingBag size={14} /> Add to Cart
+          </button>
+          <button
+            type="button"
+            className="tie-top-selling-buy"
+            disabled={out}
+            onClick={() => onQuickBuy(p)}
+          >
+            <ShoppingBag size={14} /> Buy Now
+          </button>
+        </div>
       </div>
-
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:gap-6">
-        {products.slice(0, 4).map((p) => {
-          const discount = getDiscountInfo(p);
-          const isOutOfStock = isProductOutOfStock(p);
-
-          return (
-            <article
-              key={p._id}
-              className="group relative flex items-center overflow-hidden rounded-xl border border-neutral-200 bg-white p-4 shadow-sm transition-all hover:border-orange-200 hover:shadow-md"
-            >
-              {/* Best Selling Badge */}
-              <span className="absolute right-0 top-0 rounded-bl-lg bg-red-600 px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-white">
-                <TrendingUp size={12} className="mr-1 inline" />
-                Best Selling
-              </span>
-
-              {/* Image */}
-              <div className="h-28 w-24 shrink-0 overflow-hidden rounded-lg bg-stone-50 p-2 sm:h-32 sm:w-28">
-                <img
-                  src={p.images?.[0] || "https://placehold.co/200x200"}
-                  alt={p.title}
-                  className="h-full w-full object-contain"
-                />
-              </div>
-
-              {/* Details */}
-              <div className="ml-4 flex min-w-0 flex-1 flex-col justify-center">
-                <Link to={`/product/${p.slug}`} className="hover:underline">
-                  <h3 className="line-clamp-2 text-sm font-bold text-neutral-900 sm:text-base">
-                    {p.title}
-                  </h3>
-                </Link>
-
-                <div className="mt-1 flex flex-wrap items-center gap-2">
-                  <span className="text-lg font-black text-orange-600 sm:text-xl">
-                    {money(p.price)}
-                  </span>
-                  {discount.percent > 0 && (
-                    <del className="text-sm text-neutral-400">
-                      {money(discount.original)}
-                    </del>
-                  )}
-                </div>
-
-                <div className="mt-3 flex gap-2">
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (isOutOfStock) return;
-                      onQuickBuy(p);
-                    }}
-                    disabled={isOutOfStock}
-                    className="flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-700 transition hover:border-orange-500 hover:text-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <ShoppingBag size={14} />
-                    Add to Cart
-                  </button>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (isOutOfStock) return;
-                      onQuickBuy(p);
-                    }}
-                    disabled={isOutOfStock}
-                    className="flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-md bg-orange-500 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <ShoppingBag size={14} />
-                    Buy Now
-                  </button>
-                </div>
-              </div>
-            </article>
-          );
-        })}
-      </div>
-    </section>
+    </article>
   );
 }
 
@@ -1101,19 +1051,6 @@ function Home() {
   const hasSubtitle = Boolean(b?.subtitle && b.subtitle.trim());
   const hasEyebrow = Boolean(b?.eyebrow && b.eyebrow.trim());
   const hasButtonText = Boolean(b?.buttonText && b.buttonText.trim());
-
-  // 🔥 Top Selling Section Filter
-  const topSellingSection = sections.find(
-    (s) => s.key === "top-selling" || s.key === "best-selling",
-  );
-  const topSellingProducts = topSellingSection
-    ? topSellingSection.products
-    : [];
-
-  // 🔥 Other Sections (Excluding Top Selling to avoid duplicate rendering)
-  const otherSections = sections.filter(
-    (s) => s.key !== "top-selling" && s.key !== "best-selling",
-  );
 
   return (
     <main>
@@ -1251,62 +1188,63 @@ function Home() {
         <section className="wrap section">
           <Loader text="Please Wait Some Time.." />
         </section>
+      ) : sections.length === 0 ? (
+        <section className="wrap section">
+          <div className="empty">
+            No homepage sections configured. Please add from admin panel.
+          </div>
+        </section>
       ) : (
-        <>
-          {/* 🔥 Top Selling Section */}
-          <TopSellingSection
-            products={topSellingProducts}
-            add={add}
-            onQuickBuy={(prod) => setQuickBuyProduct(prod)}
-          />
+        sections.map((sec) => {
+          const secProducts = sec.products.filter(
+            (p) => !isProductOutOfStock(p),
+          );
+          if (!secProducts.length) return null;
 
-          {/* Other Sections */}
-          {otherSections.length > 0 ? (
-            otherSections.map((sec) => {
-              const secProducts = sec.products.filter(
-                (p) => !isProductOutOfStock(p),
-              );
-              if (!secProducts.length) return null;
+          return (
+            <section key={sec._id} className="wrap section">
+              <div className="sectitle">
+                <div>
+                  {sec.eyebrow && (
+                    <span className="eyebrow">{sec.eyebrow}</span>
+                  )}
+                  <h2>{sec.title || sec.key}</h2>
+                  {sec.subtitle && (
+                    <p className="mt-2 text-sm text-neutral-500">
+                      {sec.subtitle}
+                    </p>
+                  )}
+                </div>
 
-              return (
-                <section key={sec._id} className="wrap section">
-                  <div className="sectitle">
-                    <div>
-                      {sec.eyebrow && (
-                        <span className="eyebrow">{sec.eyebrow}</span>
-                      )}
-                      <h2>{sec.title || sec.key}</h2>
-                      {sec.subtitle && (
-                        <p className="mt-2 text-sm text-neutral-500">
-                          {sec.subtitle}
-                        </p>
-                      )}
-                    </div>
-
-                    <Link to="/products">Shop all products ↗</Link>
-                  </div>
-
-                  <div className="grid">
-                    {secProducts.map((p) => (
-                      <Card
-                        key={p._id}
-                        p={p}
-                        add={add}
-                        onQuickBuy={(prod) => setQuickBuyProduct(prod)}
-                      />
-                    ))}
-                  </div>
-                </section>
-              );
-            })
-          ) : (
-            <section className="wrap section">
-              <div className="empty">
-                No homepage sections configured. Please add from admin panel.
+                <Link to="/products">Shop all products ↗</Link>
               </div>
+
+              {sec.layout === "top-selling" ? (
+                <div className="tie-top-selling-grid">
+                  {secProducts.map((p) => (
+                    <TopSellingCard
+                      key={p._id}
+                      p={p}
+                      add={add}
+                      onQuickBuy={(prod) => setQuickBuyProduct(prod)}
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid">
+                  {secProducts.map((p) => (
+                    <Card
+                      key={p._id}
+                      p={p}
+                      add={add}
+                      onQuickBuy={(prod) => setQuickBuyProduct(prod)}
+                    />
+                  ))}
+                </div>
+              )}
             </section>
-          )}
-        </>
+          );
+        })
       )}
 
       {quickBuyProduct && (
@@ -3212,545 +3150,4012 @@ function Checkout() {
 /* Track Order */
 function Track() {
   const params = new URLSearchParams(location.search);
+
   const [orderNumber, setOrderNumber] = useState(params.get("order") || "");
   const [phone, setPhone] = useState(params.get("phone") || "");
-  const [data, setData] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [order, setOrder] = useState(null);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  async function track(e) {
-    if (e) e.preventDefault();
-    setLoading(true);
+  async function submit(e) {
+    e.preventDefault();
     setError("");
-    setData(null);
+    setOrder(null);
+    setLoading(true);
 
     try {
-      const res = await api(
-        `/orders/track?order=${encodeURIComponent(orderNumber)}&phone=${encodeURIComponent(phone)}`,
-        { auth: false },
-      );
-      setData(res);
+      const result = await api("/orders/track", {
+        method: "POST",
+        auth: false,
+        body: JSON.stringify({
+          orderNumber: orderNumber.trim(),
+          phone: phone.trim(),
+        }),
+      });
+
+      setOrder(result);
     } catch (e) {
-      setError(e.message);
+      setError(e.message || "Order not found. Please check your details.");
     } finally {
       setLoading(false);
     }
   }
 
-  useEffect(() => {
-    if (orderNumber && phone) {
-      track();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const steps = ["pending", "confirmed", "shipped", "delivered"];
-  const statusIndex = data ? steps.indexOf(data.status) : -1;
-
-  return (
-    <main className="wrap page mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 lg:px-8">
-      <Heading
-        tag="TRACK ORDER"
-        title="Where is my order?"
-        desc="Enter your order number and phone to see status."
-      />
-
-      <form
-        onSubmit={track}
-        className="mt-6 flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:flex-row sm:items-end sm:p-6"
-      >
-        <label className="flex-1">
-          <span className="mb-1.5 block text-xs font-bold text-neutral-700">
-            Order number
-          </span>
-          <input
-            className="min-h-11 w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-orange-500"
-            value={orderNumber}
-            onChange={(e) => setOrderNumber(e.target.value)}
-            required
-          />
-        </label>
-
-        <label className="flex-1">
-          <span className="mb-1.5 block text-xs font-bold text-neutral-700">
-            Phone
-          </span>
-          <input
-            className="min-h-11 w-full rounded-lg border border-neutral-300 px-3 py-2.5 text-sm outline-none focus:border-orange-500"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            required
-          />
-        </label>
-
-        <button
-          className="btn orange min-h-11 px-6 disabled:opacity-60"
-          disabled={loading}
-        >
-          {loading ? "Tracking..." : "Track"}
-        </button>
-      </form>
-
-      {error && (
-        <p className="mt-4 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          {error}
-        </p>
-      )}
-
-      {data && (
-        <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-extrabold sm:text-xl">
-              Order {data.orderNumber}
-            </h2>
-            <span className="rounded-full bg-orange-50 px-3 py-1 text-xs font-bold uppercase text-orange-700">
-              {data.status}
-            </span>
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {steps.map((s, i) => {
-              const active = i <= statusIndex;
-              return (
-                <div
-                  key={s}
-                  className={`rounded-xl border p-3 text-center ${
-                    active
-                      ? "border-orange-300 bg-orange-50 text-orange-800"
-                      : "border-neutral-200 bg-white text-neutral-400"
-                  }`}
-                >
-                  <div className="mx-auto flex h-8 w-8 items-center justify-center rounded-full border-2 border-current text-xs font-bold">
-                    {i + 1}
-                  </div>
-                  <p className="mt-2 text-[11px] font-bold uppercase tracking-wide">
-                    {s}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="mt-6 grid grid-cols-1 gap-4 border-t border-neutral-200 pt-5 sm:grid-cols-2">
-            <div>
-              <p className="text-xs font-bold text-neutral-400">Customer</p>
-              <p className="text-sm font-semibold">{data.customerName}</p>
-              <p className="text-sm text-neutral-500">{data.phone}</p>
-            </div>
-            <div>
-              <p className="text-xs font-bold text-neutral-400">Address</p>
-              <p className="text-sm text-neutral-600">{data.address}</p>
-              <p className="text-sm text-neutral-600">{data.city}</p>
-            </div>
-          </div>
-
-          <div className="mt-5 border-t border-neutral-200 pt-5">
-            <p className="mb-2 text-xs font-bold text-neutral-400">Items</p>
-            <ul className="space-y-2">
-              {data.items.map((it) => (
-                <li
-                  key={it._id}
-                  className="flex items-center justify-between gap-3 rounded-lg bg-neutral-50 px-3 py-2"
-                >
-                  <span className="min-w-0 truncate text-sm font-medium">
-                    {it.title} × {it.quantity}
-                  </span>
-                  <span className="shrink-0 text-sm font-bold">
-                    {money(it.price * it.quantity)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </div>
-
-          <div className="mt-5 space-y-1 border-t border-neutral-200 pt-4 text-sm">
-            <div className="flex justify-between">
-              <span className="text-neutral-500">Subtotal</span>
-              <span className="font-semibold">{money(data.subtotal)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-neutral-500">Delivery</span>
-              <span className="font-semibold">
-                {money(data.deliveryCharge)}
-              </span>
-            </div>
-            <div className="flex justify-between text-base font-extrabold">
-              <span>Total</span>
-              <span className="text-orange-600">{money(data.total)}</span>
-            </div>
-          </div>
-        </section>
-      )}
-    </main>
-  );
-}
-
-/* Login */
-function Login() {
-  const { customerLogin, registerCustomer } = useAuth();
-  const nav = useNavigate();
-
-  const [mode, setMode] = useState("login");
-  const [form, setForm] = useState({
-    name: "",
-    email: "",
-    phone: "",
-    password: "",
-  });
-  const [busy, setBusy] = useState(false);
-
-  const change = (e) => setForm({ ...form, [e.target.name]: e.target.value });
-
-  const submit = async (e) => {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      if (mode === "login") {
-        await customerLogin({ email: form.email, password: form.password });
-        msg("Logged in!");
-      } else {
-        await registerCustomer(form);
-        msg("Account created!");
-      }
-      nav("/");
-    } catch (err) {
-      msg(err.message, "error");
-    } finally {
-      setBusy(false);
-    }
+  const statusColors = {
+    pending: "bg-amber-100 text-amber-800",
+    confirmed: "bg-blue-100 text-blue-800",
+    processing: "bg-blue-100 text-blue-800",
+    shipped: "bg-purple-100 text-purple-800",
+    in_transit: "bg-purple-100 text-purple-800",
+    delivered: "bg-green-100 text-green-800",
+    cancelled: "bg-red-100 text-red-800",
   };
 
-  return (
-    <main className="wrap page mx-auto w-full max-w-md px-4 py-10 sm:py-16">
-      <Heading
-        tag="WELCOME"
-        title={mode === "login" ? "Log in" : "Create account"}
-        desc={
-          mode === "login"
-            ? "Access your orders and profile."
-            : "Create an account to track orders."
-        }
-      />
-      <form
-        onSubmit={submit}
-        className="mt-6 space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7"
-      >
-        {mode === "register" && (
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-neutral-700">
-              Name
-            </span>
-            <input
-              name="name"
-              className="input"
-              required
-              value={form.name}
-              onChange={change}
-            />
-          </label>
-        )}
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-bold text-neutral-700">
-            Email
-          </span>
-          <input
-            name="email"
-            type="email"
-            className="input"
-            required
-            value={form.email}
-            onChange={change}
-          />
-        </label>
-        {mode === "register" && (
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-bold text-neutral-700">
-              Phone
-            </span>
-            <input
-              name="phone"
-              className="input"
-              required
-              value={form.phone}
-              onChange={change}
-            />
-          </label>
-        )}
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-bold text-neutral-700">
-            Password
-          </span>
-          <input
-            name="password"
-            type="password"
-            className="input"
-            required
-            value={form.password}
-            onChange={change}
-          />
-        </label>
+  const status = String(order?.status || "");
+  const paymentStatus = String(order?.paymentStatus || "");
 
-        <button type="submit" disabled={busy} className="btn orange w-full">
-          {busy ? "Please wait..." : mode === "login" ? "Log in" : "Register"}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setMode(mode === "login" ? "register" : "login")}
-          className="w-full text-center text-sm font-semibold text-orange-600 hover:underline"
-        >
-          {mode === "login"
-            ? "Need an account? Register"
-            : "Already have an account? Log in"}
-        </button>
-      </form>
-    </main>
-  );
-}
-
-/* Profile */
-function Profile() {
-  const { customer, logoutCustomer } = useAuth();
-  const nav = useNavigate();
-  const queryClient = useQueryClient();
-
-  const { data: orders = [], isLoading } = useQuery({
-    queryKey: orderKeys.mine(customer?.user?.id || customer?.user?._id),
-    queryFn: () => api("/orders/mine"),
-    enabled: !!customer?.token,
-  });
-
-  function logout() {
-    queryClient.removeQueries({ queryKey: ["orders"] });
-    logoutCustomer();
-    nav("/");
-  }
-
-  if (!customer?.token) {
-    return <Navigate to="/login" replace />;
-  }
+  const statusLabel = status.replaceAll("_", " ");
+  const paymentLabel = paymentStatus.replaceAll("_", " ");
 
   return (
-    <main className="wrap page mx-auto w-full max-w-[1100px] px-4 py-8 sm:px-6 lg:px-8">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <Heading tag="MY ACCOUNT" title="Profile" />
-        <button
-          onClick={logout}
-          className="flex items-center gap-2 rounded-lg border border-neutral-200 px-4 py-2 text-sm font-bold text-neutral-700 transition hover:bg-neutral-50"
-        >
-          <LogOut size={16} /> Log out
-        </button>
-      </div>
+    <main className="min-h-screen bg-[#faf9f6] px-4 py-8 sm:py-12">
+      <div className="mx-auto w-full max-w-2xl">
+        <div className="mb-7 text-center">
+          <p className="text-sm font-bold tracking-wide text-orange-600">
+            TAKE IT EASY
+          </p>
 
-      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-          <h3 className="text-lg font-extrabold">Personal Info</h3>
-          <div className="mt-4 space-y-3 text-sm">
-            <p>
-              <b>Name:</b> {customer.user.name}
-            </p>
-            <p>
-              <b>Email:</b> {customer.user.email}
-            </p>
-            <p>
-              <b>Phone:</b> {customer.user.phone || "N/A"}
-            </p>
-          </div>
+          <h1 className="mt-2 text-3xl font-black text-neutral-900 sm:text-4xl">
+            Track Your Order
+          </h1>
+
+          <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-neutral-500 sm:text-base">
+            আপনার অর্ডারের বর্তমান অবস্থা জানতে নিচের তথ্যগুলো দিন।
+          </p>
         </div>
 
-        <div className="lg:col-span-2">
-          <div className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm">
-            <h3 className="text-lg font-extrabold">Order History</h3>
-            {isLoading ? (
-              <Loader text="Loading orders" />
-            ) : orders.length === 0 ? (
-              <p className="mt-3 text-sm text-neutral-500">No orders yet.</p>
+        <form
+          onSubmit={submit}
+          className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-8"
+        >
+          <div className="space-y-5">
+            <label className="block">
+              <span className="mb-2 block text-sm font-bold text-neutral-800">
+                Order Number
+              </span>
+
+              <input
+                type="text"
+                value={orderNumber}
+                onChange={(e) => setOrderNumber(e.target.value)}
+                placeholder="আপনার Order Number লিখুন"
+                autoComplete="off"
+                required
+                className="min-h-12 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm outline-none transition placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-100"
+              />
+            </label>
+
+            <label className="block">
+              <span className="mb-2 block text-sm font-bold text-neutral-800">
+                Phone Number
+              </span>
+
+              <input
+                type="tel"
+                inputMode="tel"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="যে নম্বর দিয়ে অর্ডার করেছেন"
+                autoComplete="tel"
+                required
+                className="min-h-12 w-full rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 text-sm outline-none transition placeholder:text-neutral-400 focus:border-orange-500 focus:bg-white focus:ring-2 focus:ring-orange-100"
+              />
+            </label>
+          </div>
+
+          {error && (
+            <p
+              role="alert"
+              className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm leading-6 text-red-600"
+            >
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {loading ? (
+              <>
+                <InlineLoader /> Searching...
+              </>
             ) : (
-              <div className="mt-4 space-y-3">
-                {orders.map((o) => (
+              "Track Order"
+            )}
+          </button>
+
+          <p className="mt-4 text-center text-xs leading-5 text-neutral-400">
+            সঠিক Order Number ও Phone Number ব্যবহার করুন।
+          </p>
+        </form>
+
+        {order && (
+          <section
+            aria-live="polite"
+            className="mt-6 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 p-5 sm:p-6">
+              <div className="min-w-0">
+                <p className="text-xs text-neutral-500">Order Number</p>
+                <h2 className="mt-1 break-all text-lg font-extrabold text-neutral-900">
+                  {order.orderNumber}
+                </h2>
+              </div>
+
+              <span
+                className={`rounded-full px-3 py-2 text-xs font-bold capitalize ${
+                  statusColors[status.toLowerCase()] ||
+                  "bg-neutral-100 text-neutral-700"
+                }`}
+              >
+                {statusLabel || "Unavailable"}
+              </span>
+            </div>
+
+            <div className="p-5 sm:p-6">
+              <h3 className="mb-4 text-base font-extrabold">Order Details</h3>
+
+              <div className="divide-y divide-neutral-100">
+                {order.items.map((item, index) => (
                   <div
-                    key={o._id}
-                    className="rounded-xl border border-neutral-100 bg-neutral-50 p-3 sm:p-4"
+                    key={item.key || `${item.title}-${index}`}
+                    className="flex items-start justify-between gap-4 py-3"
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <b className="text-sm">{o.orderNumber}</b>
-                      <span
-                        className={`rounded px-2 py-1 text-[10px] font-bold uppercase ${
-                          o.status === "delivered"
-                            ? "bg-green-100 text-green-700"
-                            : "bg-orange-100 text-orange-700"
-                        }`}
-                      >
-                        {o.status}
-                      </span>
+                    <div className="min-w-0">
+                      <p className="break-words text-sm font-semibold text-neutral-800">
+                        {item.title}
+                      </p>
+
+                      <p className="mt-1 text-xs text-neutral-500">
+                        Qty: {item.quantity}
+                        {item.size ? ` · Size: ${item.size}` : ""}
+                      </p>
                     </div>
-                    <div className="mt-2 flex justify-between text-sm">
-                      <span className="text-neutral-500">
-                        {new Date(o.createdAt).toLocaleDateString()}
-                      </span>
-                      <b>{money(o.total)}</b>
-                    </div>
-                    <div className="mt-2 flex gap-2">
-                      <Link
-                        to={`/track-order?order=${o.orderNumber}&phone=${o.phone}`}
-                        className="text-xs font-bold text-orange-600 hover:underline"
-                      >
-                        Track
-                      </Link>
-                    </div>
+
+                    <p className="shrink-0 text-sm font-bold">
+                      {money(item.price * item.quantity)}
+                    </p>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-        </div>
+
+              <div className="mt-3 border-t border-neutral-200 pt-4">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-sm text-neutral-500">
+                    Payment Status
+                  </span>
+
+                  <span className="text-sm font-semibold capitalize">
+                    {paymentLabel || "Unavailable"}
+                  </span>
+                </div>
+
+                {Number(order.discountAmount) > 0 && (
+                  <div className="mt-2 flex items-center justify-between gap-3 text-sm text-emerald-700">
+                    <span>
+                      Discount
+                      {order.discountNote ? ` (${order.discountNote})` : ""}
+                    </span>
+                    <span className="font-semibold">
+                      − {money(order.discountAmount)}
+                    </span>
+                  </div>
+                )}
+
+                <div className="mt-4 flex items-center justify-between gap-3">
+                  <span className="font-bold">Total</span>
+                  <span className="text-xl font-black text-orange-600">
+                    {money(order.total)}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </section>
+        )}
+
+        <p className="mt-6 text-center text-sm text-neutral-500">
+          সাহায্য প্রয়োজন?{" "}
+          <a
+            href="https://wa.me/8801933200699"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold text-orange-600 underline decoration-orange-200 underline-offset-4 hover:text-orange-700"
+          >
+            WhatsApp-এ যোগাযোগ করুন
+          </a>
+        </p>
       </div>
     </main>
+  );
+}
+
+/* Contact Page */
+function Contact() {
+  const supportOptions = [
+    {
+      icon: "📦",
+      title: "Order & Delivery",
+      description:
+        "অর্ডারের অবস্থা, ডেলিভারি বা অর্ডার সংক্রান্ত যেকোনো সাহায্য নাও।",
+      message: "Hi Take It Easy! I need help with my order and delivery.",
+    },
+    {
+      icon: "👕",
+      title: "Product Information",
+      description:
+        "সাইজ, ফিটিং, প্রোডাক্টের ডিটেইলস বা কালেকশন সম্পর্কে জানতে চাও?",
+      message: "Hi Take It Easy! I want to know more about your products.",
+    },
+    {
+      icon: "💳",
+      title: "Payment Support",
+      description:
+        "পেমেন্ট, Cash on Delivery বা অর্ডার কনফার্মেশন নিয়ে সাহায্য নাও।",
+      message: "Hi Take It Easy! I need help with payment.",
+    },
+  ];
+
+  const openWhatsApp = (message) => {
+    pixel.lead("whatsapp_contact");
+
+    window.open(
+      `https://wa.me/8801933200699?text=${encodeURIComponent(message)}`,
+      "_blank",
+      "noopener,noreferrer",
+    );
+  };
+
+  return (
+    <main className="mx-auto w-full min-w-0 max-w-[1300px] box-border px-4 py-6 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+      <section className="relative isolate overflow-hidden rounded-3xl bg-neutral-950 px-5 py-12 text-white sm:px-8 sm:py-16 md:px-10 md:py-20 lg:px-14 lg:py-24">
+        <div className="pointer-events-none absolute -right-20 -top-20 -z-10 h-64 w-64 rounded-full bg-orange-500/20 blur-3xl sm:h-96 sm:w-96" />
+        <div className="pointer-events-none absolute -bottom-20 -left-20 -z-10 h-64 w-64 rounded-full bg-orange-500/10 blur-3xl sm:h-96 sm:w-96" />
+
+        <div className="relative z-10 w-full max-w-3xl">
+          <span className="inline-flex max-w-full items-center gap-2 rounded-full border border-orange-400/30 bg-orange-400/10 px-4 py-2 text-[10px] font-extrabold tracking-[0.15em] text-orange-400 sm:text-xs sm:tracking-[0.2em]">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-orange-400 animate-pulse" />
+            TAKE IT EASY · CUSTOMER CARE
+          </span>
+
+          <h1 className="mt-6 break-words text-[clamp(2.2rem,8vw,4.5rem)] font-black leading-[1.1] tracking-tight sm:mt-8">
+            Need a Help?
+            <br />
+            <span className="text-transparent bg-clip-text bg-gradient-to-r from-orange-400 to-orange-200">
+              We're here for you.
+            </span>
+          </h1>
+
+          <p className="mt-5 max-w-xl text-sm leading-7 text-neutral-400 sm:mt-6 sm:text-base sm:leading-8">
+            অর্ডার, ডেলিভারি কিংবা পছন্দের প্রোডাক্ট নিয়ে কোনো প্রশ্ন আছে? Take
+            It Easy টিম তোমাকে সাহায্য করতে প্রস্তুত।
+          </p>
+
+          <div className="mt-8 flex w-full flex-col gap-3 min-[480px]:flex-row min-[480px]:flex-wrap sm:mt-10">
+            <button
+              type="button"
+              onClick={() =>
+                openWhatsApp(
+                  "Hi Take It Easy! I need assistance with my order.",
+                )
+              }
+              className="group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-6 py-3 text-sm font-bold text-white transition-all hover:bg-orange-600 min-[480px]:w-auto"
+            >
+              Chat on WhatsApp
+              <span aria-hidden="true">↗</span>
+            </button>
+
+            <a
+              href="tel:01933200699"
+              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-6 py-3 text-sm font-semibold text-white min-[480px]:w-auto"
+            >
+              <Phone size={16} />
+              01933200699
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-12 min-w-0 sm:mt-16 lg:mt-20">
+        <div className="mb-8 flex min-w-0 flex-col gap-2 sm:mb-10">
+          <span className="text-[10px] font-extrabold tracking-[0.2em] text-orange-500 sm:text-xs">
+            HOW CAN WE HELP?
+          </span>
+
+          <h2 className="break-words text-2xl font-black leading-tight tracking-tight text-neutral-900 sm:text-3xl md:text-4xl">
+            What do you need help with?
+          </h2>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {supportOptions.map((item) => (
+            <button
+              key={item.title}
+              type="button"
+              onClick={() => openWhatsApp(item.message)}
+              className="group relative flex h-full min-w-0 flex-col items-start overflow-hidden rounded-2xl border border-neutral-200 bg-white p-6 text-left transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 hover:shadow-xl sm:p-7"
+            >
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-orange-50 text-2xl sm:h-14 sm:w-14 sm:rounded-2xl">
+                {item.icon}
+              </span>
+
+              <h3 className="mt-5 break-words text-lg font-extrabold text-neutral-900 sm:mt-6">
+                {item.title}
+              </h3>
+
+              <p className="mt-2 w-full break-words text-sm leading-7 text-neutral-500">
+                {item.description}
+              </p>
+
+              <span className="mt-auto pt-6 inline-flex items-center gap-2 text-sm font-bold text-orange-600">
+                Get help <ArrowUpRight size={16} />
+              </span>
+            </button>
+          ))}
+        </div>
+      </section>
+    </main>
+  );
+}
+/* Customer Login */
+function Login() {
+  const { customerLogin } = useAuth();
+  const queryClient = useQueryClient();
+  const [f, setF] = useState({ email: "", password: "" });
+
+  async function submit(e) {
+    e.preventDefault();
+    try {
+      await customerLogin(f);
+      queryClient.removeQueries({ queryKey: ["orders"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["orders"],
+        refetchType: "all",
+      });
+      location.href = "/profile";
+    } catch (e) {
+      msg(e.message, "error");
+    }
+  }
+
+  return (
+    <main className="wrap page narrow">
+      <Heading tag="WELCOME BACK" title="Log in." />
+      <form className="box stack" onSubmit={submit}>
+        <label>
+          Email
+          <input
+            type="email"
+            value={f.email}
+            onChange={(e) => setF({ ...f, email: e.target.value })}
+            required
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            value={f.password}
+            onChange={(e) => setF({ ...f, password: e.target.value })}
+            required
+          />
+        </label>
+        <button className="btn orange wide">Log in</button>
+        <p>
+          New here?{" "}
+          <Link
+            className="!text-orange-600 font-bold hover:!text-orange-700"
+            to="/register"
+          >
+            Create an account
+          </Link>
+        </p>
+      </form>
+    </main>
+  );
+}
+
+/* Customer Registration */
+function Register() {
+  const { registerCustomer } = useAuth();
+  const queryClient = useQueryClient();
+  const [f, setF] = useState({ name: "", email: "", phone: "", password: "" });
+
+  async function submit(e) {
+    e.preventDefault();
+    try {
+      await registerCustomer(f);
+      pixel.completeRegistration();
+      queryClient.removeQueries({ queryKey: ["orders"] });
+      await queryClient.invalidateQueries({
+        queryKey: ["orders"],
+        refetchType: "all",
+      });
+      location.href = "/profile";
+    } catch (e) {
+      msg(e.message, "error");
+    }
+  }
+
+  return (
+    <main className="wrap page narrow">
+      <Heading tag="JOIN THE EASY SIDE" title="Create account." />
+      <form className="box stack" onSubmit={submit}>
+        {["name", "email", "phone", "password"].map((k) => (
+          <label key={k}>
+            {k === "name" ? "Full name" : k[0].toUpperCase() + k.slice(1)}
+            <input
+              type={
+                k === "email" ? "email" : k === "password" ? "password" : "text"
+              }
+              minLength={k === "password" ? 8 : undefined}
+              required={k !== "phone"}
+              value={f[k]}
+              onChange={(e) => setF({ ...f, [k]: e.target.value })}
+            />
+          </label>
+        ))}
+        <button className="btn orange wide">Create account</button>
+        <p>
+          Already registered?{" "}
+          <Link
+            className="text-orange-500! font-bold hover:text-orange-900!"
+            to="/login"
+          >
+            Log in
+          </Link>
+        </p>
+      </form>
+    </main>
+  );
+}
+
+/* Admin Login */
+function AdminLogin() {
+  const { adminToken, loginAdmin } = useAuth();
+  const [f, setF] = useState({ email: "", password: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (adminToken) return <Navigate to="/admin" />;
+
+  async function submit(e) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      await loginAdmin(f);
+      location.href = "/admin";
+    } catch (e) {
+      const message =
+        e?.message && !/invalid|credential|login/i.test(e.message)
+          ? e.message
+          : "Invalid admin credentials.";
+      setError(message);
+      Swal.fire({
+        icon: "error",
+        title: "Login failed",
+        text: message,
+        confirmButtonColor: "#F54900",
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <main className="admin-login">
+      <form className="box stack" onSubmit={submit}>
+        <Link className="logo" to="/">
+          take it easy
+          <small>ADMIN PANEL</small>
+        </Link>
+        <h1>Admin login.</h1>
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2.5 text-sm text-red-700"
+          >
+            <AlertCircle size={16} className="mt-0.5 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+        <label>
+          Email
+          <input
+            type="email"
+            value={f.email}
+            onChange={(e) => {
+              setF({ ...f, email: e.target.value });
+              setError("");
+            }}
+            autoComplete="username"
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            value={f.password}
+            onChange={(e) => {
+              setF({ ...f, password: e.target.value });
+              setError("");
+            }}
+            autoComplete="current-password"
+          />
+        </label>
+        <button className="btn orange wide" disabled={busy}>
+          {busy ? (
+            <>
+              <InlineLoader /> Logging in...
+            </>
+          ) : (
+            "Log in"
+          )}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+/* Admin Navigation */
+function AdminNav() {
+  const { logoutAdmin } = useAuth();
+  const queryClient = useQueryClient();
+
+  const { data: newOrders = [] } = useQuery({
+    queryKey: orderKeys.newOrders,
+    queryFn: () => apiFetch("/admin/orders/new"),
+    refetchInterval: 3000,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+  });
+
+  const newCount = newOrders.length;
+
+  function handleAdminLogout() {
+    queryClient.removeQueries({ queryKey: ["orders"] });
+    queryClient.removeQueries({ queryKey: orderKeys.adminList });
+    queryClient.removeQueries({ queryKey: orderKeys.newOrders });
+    logoutAdmin();
+  }
+
+  return (
+    <aside className="adminnav">
+      <Link className="logo" to="/">
+        take it easy
+        <small>ADMIN PANEL</small>
+      </Link>
+      <Link to="/admin">Overview</Link>
+      <Link to="/admin/new-orders" className="relative">
+        <span className="flex items-center gap-2">
+          <Bell size={14} /> New Orders
+          {newCount > 0 && (
+            <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-red-500 px-1.5 py-0.5 text-[10px] font-black text-white">
+              {newCount > 99 ? "99+" : newCount}
+            </span>
+          )}
+        </span>
+      </Link>
+      <Link to="/admin/products">Products</Link>
+      <Link to="/admin/banners">Banners</Link>
+      <Link to="/admin/orders">Orders</Link>
+      <Link to="/admin/homepage">Homepage Sections</Link>
+      <Link to="/admin/pages">Pages</Link>
+      <Link to="/admin/delivery" className="flex items-center gap-2">
+        <Truck size={14} /> Delivery Settings
+      </Link>
+      <Link to="/admin/reports" className="flex items-center gap-2">
+        <TrendingUp size={14} /> Reports
+      </Link>
+      <Link to="/" target="_blank">
+        View store ↗
+      </Link>
+      <button className="btn dark wide" onClick={handleAdminLogout}>
+        Log out
+      </button>
+    </aside>
+  );
+}
+
+function AdminLayout() {
+  return (
+    <div className="adminlayout">
+      <AdminNav />
+      <Outlet />
+    </div>
   );
 }
 
 /* Admin Dashboard */
-function AdminDashboard() {
-  const { customer } = useAuth();
-  const [activeTab, setActiveTab] = useState("orders");
+function Dashboard() {
   const queryClient = useQueryClient();
-  const { data: orders = [], isLoading } = useQuery({
+  const productsQuery = useQuery({
+    queryKey: ["admin-products"],
+    queryFn: () => apiFetch("/admin/products"),
+    staleTime: 0,
+  });
+  const bannersQuery = useQuery({
+    queryKey: ["admin-banners"],
+    queryFn: () => apiFetch("/admin/banners"),
+    staleTime: 0,
+  });
+  const ordersQuery = useQuery({
     queryKey: orderKeys.adminList,
-    queryFn: () => api("/admin/orders"),
-    enabled: !!customer?.token && customer?.user?.role === "admin",
+    queryFn: () => apiFetch("/admin/orders"),
+    staleTime: 0,
   });
 
-  if (!customer?.token || customer?.user?.role !== "admin") {
-    return <Navigate to="/login" replace />;
+  const loading =
+    productsQuery.isLoading || bannersQuery.isLoading || ordersQuery.isLoading;
+  const error =
+    productsQuery.error?.message ||
+    bannersQuery.error?.message ||
+    ordersQuery.error?.message ||
+    "";
+  const counts = [
+    productsQuery.data?.length || 0,
+    bannersQuery.data?.length || 0,
+    ordersQuery.data?.length || 0,
+  ];
+
+  return (
+    <section className="adminmain">
+      <Heading
+        tag="STORE CONTROL"
+        title="Overview."
+        desc="Your store, in one place."
+      />
+      {error && (
+        <div className="error">
+          {error}
+          <button
+            type="button"
+            className="btn outline"
+            onClick={() => {
+              queryClient.invalidateQueries({ queryKey: ["admin-products"] });
+              queryClient.invalidateQueries({ queryKey: ["admin-banners"] });
+              queryClient.invalidateQueries({ queryKey: orderKeys.adminList });
+            }}
+          >
+            Refresh
+          </button>
+        </div>
+      )}
+      {loading ? (
+        <Loader text="Loading dashboard" />
+      ) : (
+        <div className="stats">
+          {["Products", "Banners", "Orders"].map((name, index) => (
+            <Link
+              className="stat"
+              to={["/admin/products", "/admin/banners", "/admin/orders"][index]}
+              key={name}
+            >
+              {name}
+              <strong>{counts[index]}</strong>
+            </Link>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+/* Admin Products — ২টা zone delivery charges */
+function AdminProducts() {
+  const queryClient = useQueryClient();
+  const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState([]);
+  const [editingId, setEditingId] = useState(null);
+
+  const emptyForm = {
+    title: "",
+    price: "",
+    cost: "",
+    compareAtPrice: "",
+    discountPercent: "",
+    deliveryDhaka: "",
+    deliveryOutside: "",
+    category: "Oversized T-shirt",
+    description: "",
+    sizes: "M, L, XL, XXL",
+    sizeStock: {},
+    colors: "",
+    stock: "0",
+    sku: "",
+    material: "Cotton",
+    gsm: "220 GSM",
+    tags: "",
+    imageUrls: "",
+    active: true,
+  };
+
+  const [f, setF] = useState(emptyForm);
+
+  const {
+    data: items = [],
+    isLoading: loading,
+    refetch,
+  } = useQuery({
+    queryKey: ["admin-products"],
+    queryFn: () => apiFetch("/admin/products"),
+    staleTime: 0,
+  });
+
+  async function refresh() {
+    await queryClient.invalidateQueries({ queryKey: ["admin-products"] });
   }
 
-  const updateStatus = async (id, status) => {
+  function resetForm() {
+    setF(emptyForm);
+    setFiles([]);
+    setEditingId(null);
+  }
+
+  function startEdit(p) {
+    setEditingId(p._id);
+    setFiles([]);
+    const sizeArr = p.sizes || [];
+    const prevStock = normalizeSizeStock(p.sizeStock);
+    const sizeStockObj = {};
+    sizeArr.forEach((s) => {
+      sizeStockObj[s] = Math.max(0, Number(prevStock[s] ?? 0));
+    });
+    const dc = normalizeDeliveryCharges(p.deliveryCharges);
+    setF({
+      title: p.title || "",
+      price: String(p.price ?? ""),
+      cost: String(p.cost ?? 0),
+      compareAtPrice: String(p.compareAtPrice ?? ""),
+      discountPercent: String(p.discountPercent ?? ""),
+      deliveryDhaka: String(dc.dhaka ?? 0),
+      deliveryOutside: String(dc.outside ?? 0),
+      category: p.category || "",
+      description: p.description || "",
+      sizes: sizeArr.join(", "),
+      sizeStock: sizeStockObj,
+      colors: (p.colors || []).join(", "),
+      stock: String(p.stock ?? 0),
+      sku: p.sku || "",
+      material: p.material || "",
+      gsm: p.gsm || "",
+      tags: (p.tags || []).join(", "),
+      imageUrls: (p.images || []).join("\n"),
+      active: p.active !== false,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  const previewDiscount = useMemo(() => {
+    const price = Number(f.price) || 0;
+    const compare = Number(f.compareAtPrice) || 0;
+    const custom = Number(f.discountPercent) || 0;
+    if (custom > 0 && custom < 100) {
+      const original = Math.round(price / (1 - custom / 100));
+      return {
+        percent: Math.round(custom),
+        original: Math.max(original, price),
+        source: "custom",
+      };
+    }
+    if (compare > price && price > 0) {
+      return {
+        percent: Math.round((1 - price / compare) * 100),
+        original: compare,
+        source: "auto",
+      };
+    }
+    return { percent: 0, original: 0, source: "none" };
+  }, [f.price, f.compareAtPrice, f.discountPercent]);
+
+  const sizeList = f.sizes
+    .split(",")
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const computedTotalStock = sizeList.length
+    ? sizeList.reduce((sum, s) => sum + Number(f.sizeStock[s] || 0), 0)
+    : Number(f.stock || 0);
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
     try {
-      await api(`/admin/orders/${id}/status`, {
-        method: "PATCH",
-        body: JSON.stringify({ status }),
+      let images = f.imageUrls
+        .split("\n")
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (files.length > 0) {
+        const base64List = await Promise.all(
+          files.map((file) => fileData(file, 1000, 0.8)),
+        );
+        const { imageUrls: uploaded } = await api("/uploads/images", {
+          method: "POST",
+          body: JSON.stringify({ images: base64List }),
+        });
+        images = [...uploaded, ...images];
+      }
+      const cleanSizeStock = {};
+      sizeList.forEach((s) => {
+        cleanSizeStock[s] = Math.max(0, Number(f.sizeStock[s] || 0));
       });
-      queryClient.invalidateQueries({ queryKey: orderKeys.adminList });
-      broadcastOrderChange("updated", { orderId: id, status });
-      msg("Status updated");
+      const payload = {
+        title: f.title,
+        price: Number(f.price),
+        cost: Number(f.cost || 0),
+        compareAtPrice: Number(f.compareAtPrice || 0),
+        discountPercent: Number(f.discountPercent || 0),
+        deliveryCharges: {
+          dhaka: Math.max(0, Number(f.deliveryDhaka || 0)),
+          outside: Math.max(0, Number(f.deliveryOutside || 0)),
+        },
+        category: f.category,
+        description: f.description,
+        stock: computedTotalStock,
+        sku: f.sku,
+        material: f.material,
+        gsm: f.gsm,
+        images,
+        sizes: sizeList,
+        sizeStock: cleanSizeStock,
+        colors: f.colors
+          .split(",")
+          .map((x) => x.trim())
+          .filter(Boolean),
+        tags: f.tags
+          .split(",")
+          .map((x) => x.trim())
+          .filter(Boolean),
+        active: f.active !== false,
+      };
+      if (editingId) {
+        await api("/admin/products/" + editingId, {
+          method: "PATCH",
+          body: JSON.stringify(payload),
+        });
+        msg("Product updated");
+      } else {
+        await api("/admin/products", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        msg("Product added");
+      }
+      resetForm();
+      await refresh();
+      await queryClient.invalidateQueries({
+        queryKey: ["products"],
+        refetchType: "all",
+      });
+    } catch (e) {
+      msg(e.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="adminmain">
+      <Heading
+        tag="CATALOGUE"
+        title="Products."
+        desc={
+          editingId
+            ? "Editing product — make changes and save."
+            : "Add a product, then manage the list below."
+        }
+      />
+      <form className="box stack" onSubmit={submit}>
+        <div className="flex items-center justify-between">
+          <h2>{editingId ? "Edit product" : "Add product"}</h2>
+          {editingId && (
+            <button
+              type="button"
+              className="btn outline"
+              onClick={resetForm}
+              disabled={busy}
+            >
+              Cancel edit
+            </button>
+          )}
+        </div>
+        <div className="formgrid">
+          {[
+            ["title", "Title"],
+            ["price", "Price (৳)"],
+            ["cost", "Cost price (৳)"],
+            ["compareAtPrice", "Compare-at price (original)"],
+            ["discountPercent", "Discount % (auto or custom)"],
+            ["category", "Category"],
+            ["sku", "SKU"],
+            ["sizes", "Sizes (comma separated)"],
+            ["colors", "Colors (comma separated)"],
+            ["material", "Material"],
+            ["gsm", "GSM / weight"],
+            ["tags", "Tags (comma separated)"],
+          ].map(([k, l]) => (
+            <label key={k}>
+              {l}
+              <input
+                value={f[k]}
+                type={
+                  [
+                    "price",
+                    "cost",
+                    "compareAtPrice",
+                    "discountPercent",
+                  ].includes(k)
+                    ? "number"
+                    : "text"
+                }
+                onChange={(e) => setF({ ...f, [k]: e.target.value })}
+                required={["title", "price"].includes(k)}
+                placeholder={
+                  k === "discountPercent"
+                    ? "Leave empty to auto-calc"
+                    : k === "cost"
+                      ? "কেনার দাম"
+                      : undefined
+                }
+              />
+            </label>
+          ))}
+          <div className="span rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-3">
+            <div className="mb-2 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-orange-700">
+              <Truck size={12} /> Delivery charges (৳)
+            </div>
+            <p className="mb-3 text-xs text-neutral-600">
+              0 দিলে global default use হবে।
+            </p>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold text-neutral-700">
+                  Inside Dhaka
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  value={f.deliveryDhaka}
+                  onChange={(e) =>
+                    setF({ ...f, deliveryDhaka: e.target.value })
+                  }
+                  placeholder="0 = global"
+                  className="min-h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-orange-500"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 block text-xs font-bold text-neutral-700">
+                  Outside Dhaka
+                </span>
+                <input
+                  type="number"
+                  min="0"
+                  value={f.deliveryOutside}
+                  onChange={(e) =>
+                    setF({ ...f, deliveryOutside: e.target.value })
+                  }
+                  placeholder="0 = global"
+                  className="min-h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-orange-500"
+                />
+              </label>
+            </div>
+          </div>
+          {sizeList.length > 0 && (
+            <label className="span">
+              Stock per size{" "}
+              <span className="text-xs font-normal text-neutral-500">
+                (Total: {computedTotalStock})
+              </span>
+              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
+                {sizeList.map((size) => (
+                  <div
+                    key={size}
+                    className="flex items-center gap-2 rounded-lg border border-neutral-200 bg-neutral-50 px-2 py-1.5"
+                  >
+                    <span className="min-w-10 text-xs font-extrabold text-neutral-700">
+                      {size}
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      value={f.sizeStock[size] ?? 0}
+                      onChange={(e) =>
+                        setF({
+                          ...f,
+                          sizeStock: {
+                            ...f.sizeStock,
+                            [size]: Math.max(0, Number(e.target.value) || 0),
+                          },
+                        })
+                      }
+                      className="min-h-9 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm outline-none focus:border-orange-500"
+                    />
+                  </div>
+                ))}
+              </div>
+            </label>
+          )}
+          {sizeList.length === 0 && (
+            <label>
+              Stock
+              <input
+                type="number"
+                value={f.stock}
+                onChange={(e) => setF({ ...f, stock: e.target.value })}
+              />
+            </label>
+          )}
+          <label className="span">
+            Description
+            <textarea
+              value={f.description}
+              onChange={(e) => setF({ ...f, description: e.target.value })}
+            />
+          </label>
+          <div className="span rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-3">
+            <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-orange-700">
+              <Tag size={12} /> Discount preview
+            </div>
+            {previewDiscount.percent > 0 ? (
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <span className="inline-flex items-center gap-1 rounded-full bg-orange-600 px-3 py-1 text-xs font-extrabold text-white">
+                  <Percent size={11} /> {previewDiscount.percent}% off
+                </span>
+                <span className="text-xs font-semibold text-neutral-700">
+                  {money(f.price)}{" "}
+                  <del className="text-neutral-400">
+                    {money(previewDiscount.original)}
+                  </del>
+                </span>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs text-neutral-500">
+                Enter a compare-at price to auto-show a discount badge, or set a
+                custom % manually.
+              </p>
+            )}
+          </div>
+          <div className="span rounded-xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-3">
+            <div className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
+              {f.active ? <Eye size={12} /> : <EyeOff size={12} />} Visibility
+            </div>
+            <label className="mt-2 flex cursor-pointer items-start gap-3">
+              <input
+                type="checkbox"
+                checked={f.active}
+                onChange={(e) => setF({ ...f, active: e.target.checked })}
+                className="mt-1 h-4 w-4 cursor-pointer accent-emerald-600"
+              />
+              <div>
+                <span className="block text-sm font-bold text-neutral-800">
+                  {f.active
+                    ? "Product is live on the store"
+                    : "Product is hidden"}
+                </span>
+                <span className="block text-xs text-neutral-500">
+                  Unchecked করলে store-এ দেখা যাবে না।
+                </span>
+              </div>
+            </label>
+          </div>
+          <label className="span">
+            Upload images (multiple, 5 MB each max)
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={(e) => setFiles(Array.from(e.target.files || []))}
+            />
+            {files.length > 0 && (
+              <small className="text-green-600">
+                ✓ {files.length} image{files.length > 1 ? "s" : ""} selected
+                {editingId ? " (will be added to existing)" : ""}
+              </small>
+            )}
+          </label>
+          <label className="span">
+            Image URLs, one per line
+            <textarea
+              value={f.imageUrls}
+              onChange={(e) => setF({ ...f, imageUrls: e.target.value })}
+            />
+          </label>
+        </div>
+        <button className="btn orange" disabled={busy}>
+          {busy ? (
+            <>
+              <InlineLoader dark /> Saving...
+            </>
+          ) : (
+            <>
+              {editingId ? "Save changes" : "Save product"}{" "}
+              {editingId ? <Pencil size={16} /> : <Plus size={16} />}
+            </>
+          )}
+        </button>
+      </form>
+      {loading ? (
+        <Loader text="Loading products" />
+      ) : (
+        <div className="box">
+          <div className="flex items-center justify-between">
+            <h2>All products ({items.length})</h2>
+            <button
+              type="button"
+              className="btn outline"
+              onClick={() => refetch()}
+            >
+              <RefreshCw size={14} /> Refresh
+            </button>
+          </div>
+          {items.map((p) => {
+            const discount = getDiscountInfo(p);
+            const stockObj = normalizeSizeStock(p.sizeStock);
+            const hasSizeStock = Object.keys(stockObj).length > 0;
+            const dc = normalizeDeliveryCharges(p.deliveryCharges);
+            const hasCustomDelivery = dc.dhaka > 0 || dc.outside > 0;
+            const hidden = isProductHidden(p);
+            return (
+              <div
+                className={`adminrow ${hidden ? "opacity-60" : ""}`}
+                key={p._id}
+              >
+                <img
+                  src={p.images?.[0] || "https://placehold.co/80x90"}
+                  alt=""
+                />
+                <div>
+                  <b>{p.title}</b>
+                  {hidden && (
+                    <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-stone-200 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-stone-700">
+                      <EyeOff size={10} /> Hidden
+                    </span>
+                  )}
+                  <small>
+                    {money(p.price)} · {p.category} ·{" "}
+                    {isProductOutOfStock(p) ? (
+                      <span className="font-bold text-red-600">STOCK OUT</span>
+                    ) : (
+                      <>Stock {p.stock}</>
+                    )}
+                    {discount.percent > 0 && (
+                      <>
+                        {" "}
+                        ·{" "}
+                        <span className="font-bold text-orange-600">
+                          {discount.percent}% off
+                        </span>
+                      </>
+                    )}
+                    {p.images?.length > 1 && (
+                      <>
+                        {" "}
+                        · <ImageIcon size={11} className="inline" />{" "}
+                        {p.images.length} images
+                      </>
+                    )}
+                  </small>
+                  {hasCustomDelivery && (
+                    <div className="mt-1 flex flex-wrap gap-1.5 text-[10px]">
+                      {dc.dhaka > 0 && (
+                        <span className="rounded-full bg-emerald-50 px-2 py-0.5 font-bold text-emerald-700 ring-1 ring-emerald-200">
+                          Dhaka: ৳{dc.dhaka}
+                        </span>
+                      )}
+                      {dc.outside > 0 && (
+                        <span className="rounded-full bg-violet-50 px-2 py-0.5 font-bold text-violet-700 ring-1 ring-violet-200">
+                          Outside: ৳{dc.outside}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {hasSizeStock && (
+                    <div className="mt-1 flex flex-wrap gap-1.5 text-[10px]">
+                      {Object.entries(stockObj).map(([s, q]) => (
+                        <span
+                          key={s}
+                          className={`rounded-full px-2 py-0.5 font-bold ${Number(q) <= 0 ? "bg-red-50 text-red-600 ring-1 ring-red-200" : "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200"}`}
+                        >
+                          {s}: {Number(q)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <button
+                  className="btn outline"
+                  onClick={() => startEdit(p)}
+                  type="button"
+                >
+                  <Pencil size={14} /> Edit
+                </button>
+                <button
+                  className="remove"
+                  type="button"
+                  onClick={async () => {
+                    if (!confirm("Delete " + p.title + "?")) return;
+                    try {
+                      await api("/admin/products/" + p._id, {
+                        method: "DELETE",
+                      });
+                      await refresh();
+                      await queryClient.invalidateQueries({
+                        queryKey: ["products"],
+                        refetchType: "all",
+                      });
+                      if (editingId === p._id) resetForm();
+                      msg("Product deleted");
+                    } catch (e) {
+                      msg(e.message, "error");
+                    }
+                  }}
+                >
+                  <Trash2 /> Delete
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* Admin Banners */
+function AdminBanners() {
+  const queryClient = useQueryClient();
+  const [file, setFile] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [f, setF] = useState({
+    title: "",
+    subtitle: "",
+    imageUrl: "",
+    buttonText: "Shop collection",
+    buttonLink: "/products",
+    sortOrder: "0",
+  });
+
+  const {
+    data: items = [],
+    isLoading: loading,
+    refetch,
+  } = useQuery({
+    queryKey: ["admin-banners"],
+    queryFn: () => apiFetch("/admin/banners"),
+    staleTime: 0,
+  });
+
+  async function refresh() {
+    await queryClient.invalidateQueries({ queryKey: ["admin-banners"] });
+    await queryClient.invalidateQueries({
+      queryKey: ["banners"],
+      refetchType: "all",
+    });
+  }
+
+  async function submit(e) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      let imageUrl = f.imageUrl.trim();
+      if (file) {
+        imageUrl = (
+          await api("/uploads/image", {
+            method: "POST",
+            body: JSON.stringify({
+              imageData: await fileData(file, 1600, 0.75),
+            }),
+          })
+        ).imageUrl;
+      }
+      if (!imageUrl)
+        throw new Error("Please upload an image or paste an image URL.");
+      await api("/admin/banners", {
+        method: "POST",
+        body: JSON.stringify({
+          title: f.title.trim(),
+          subtitle: f.subtitle.trim(),
+          imageUrl,
+          buttonText: f.buttonText.trim() || "Shop collection",
+          buttonLink: f.buttonLink.trim() || "/products",
+          sortOrder: Number(f.sortOrder || 0),
+          active: true,
+        }),
+      });
+      setF({
+        title: "",
+        subtitle: "",
+        imageUrl: "",
+        buttonText: "Shop collection",
+        buttonLink: "/products",
+        sortOrder: "0",
+      });
+      setFile(null);
+      await refresh();
+      msg("Banner added");
+    } catch (e) {
+      msg(e.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="adminmain">
+      <Heading
+        tag="HOMEPAGE EDITOR"
+        title="Banners."
+        desc="Manage the homepage carousel images. Only an image is required."
+      />
+      <form className="box stack" onSubmit={submit}>
+        <h2>Add banner</h2>
+        <div className="formgrid">
+          <label className="span">
+            Upload banner image <span className="text-orange-600">*</span>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+            />
+            {file && <small className="text-green-600">✓ {file.name}</small>}
+          </label>
+          <label className="span">
+            Or paste image URL{" "}
+            <span className="font-normal text-neutral-400">
+              (optional if file uploaded)
+            </span>
+            <input
+              value={f.imageUrl}
+              onChange={(e) => setF({ ...f, imageUrl: e.target.value })}
+              placeholder="https://example.com/banner.jpg"
+            />
+          </label>
+          <label>
+            Headline{" "}
+            <span className="font-normal text-neutral-400">(optional)</span>
+            <input
+              value={f.title}
+              onChange={(e) => setF({ ...f, title: e.target.value })}
+              placeholder="Leave empty to hide"
+            />
+          </label>
+          <label>
+            Subheading{" "}
+            <span className="font-normal text-neutral-400">(optional)</span>
+            <input
+              value={f.subtitle}
+              onChange={(e) => setF({ ...f, subtitle: e.target.value })}
+              placeholder="Leave empty to hide"
+            />
+          </label>
+          <label>
+            Button text
+            <input
+              value={f.buttonText}
+              onChange={(e) => setF({ ...f, buttonText: e.target.value })}
+            />
+          </label>
+          <label>
+            Button link
+            <input
+              value={f.buttonLink}
+              onChange={(e) => setF({ ...f, buttonLink: e.target.value })}
+            />
+          </label>
+          <label>
+            Sort order
+            <input
+              type="number"
+              value={f.sortOrder}
+              onChange={(e) => setF({ ...f, sortOrder: e.target.value })}
+            />
+          </label>
+        </div>
+        <button className="btn orange" disabled={busy}>
+          {busy ? (
+            <>
+              <InlineLoader dark /> Adding...
+            </>
+          ) : (
+            <>
+              Add banner <Plus size={16} />
+            </>
+          )}
+        </button>
+      </form>
+      {loading ? (
+        <Loader text="Loading banners" />
+      ) : (
+        <div className="box">
+          <div className="flex items-center justify-between">
+            <h2>Current banners</h2>
+            <button
+              type="button"
+              className="btn outline"
+              onClick={() => refetch()}
+            >
+              <RefreshCw size={14} /> Refresh
+            </button>
+          </div>
+          {items.map((b) => (
+            <div className="bannerrow" key={b._id}>
+              <img src={b.imageUrl} alt={b.title || "Banner"} />
+              <div>
+                <b>{b.title || "Untitled banner"}</b>
+                <p>{b.subtitle || "—"}</p>
+                <button
+                  className="btn outline"
+                  onClick={async () => {
+                    const imageUrl = prompt("New banner image URL", b.imageUrl);
+                    if (!imageUrl) return;
+                    try {
+                      await api("/admin/banners/" + b._id, {
+                        method: "PATCH",
+                        body: JSON.stringify({ imageUrl }),
+                      });
+                      await refresh();
+                      msg("Banner image updated");
+                    } catch (e) {
+                      msg(e.message, "error");
+                    }
+                  }}
+                >
+                  Change image
+                </button>{" "}
+                <button
+                  className="btn outline"
+                  onClick={async () => {
+                    await api("/admin/banners/" + b._id, {
+                      method: "PATCH",
+                      body: JSON.stringify({ active: !b.active }),
+                    });
+                    await refresh();
+                  }}
+                >
+                  {b.active ? "Hide" : "Show"}
+                </button>{" "}
+                <button
+                  className="btn outline"
+                  onClick={async () => {
+                    if (confirm("Delete banner?")) {
+                      await api("/admin/banners/" + b._id, {
+                        method: "DELETE",
+                      });
+                      await refresh();
+                    }
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+/* New Orders */
+function NewOrders() {
+  const queryClient = useQueryClient();
+  const {
+    data: items = [],
+    isLoading: loading,
+    isFetching: refreshing,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: orderKeys.newOrders,
+    queryFn: () => apiFetch("/admin/orders/new"),
+    refetchInterval: 3000,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+  });
+
+  const errorMsg = error?.message || "";
+
+  async function processOrder(id, nextStatus) {
+    try {
+      await api("/admin/orders/" + id, {
+        method: "PATCH",
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      msg(`Order marked as ${nextStatus}`);
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: orderKeys.newOrders,
+          refetchType: "all",
+        }),
+        queryClient.invalidateQueries({
+          queryKey: orderKeys.adminList,
+          refetchType: "all",
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["orders"],
+          refetchType: "all",
+        }),
+      ]);
+      broadcastOrderChange("status-changed", {
+        orderId: id,
+        status: nextStatus,
+      });
     } catch (e) {
       msg(e.message, "error");
     }
-  };
+  }
 
   return (
-    <main className="wrap page mx-auto w-full max-w-[1380px] px-4 py-8 sm:px-6 lg:px-8">
-      <Heading
-        tag="ADMIN PANEL"
-        title="Dashboard"
-        desc="Manage orders and products."
-      />
-
-      <div className="mt-6 flex gap-4 border-b border-neutral-200">
+    <section className="adminmain">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-red-600">
+            NOTIFICATIONS
+          </span>
+          <h1 className="mt-1 text-3xl font-black tracking-tight text-neutral-900 sm:text-4xl">
+            New Orders
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            New orders waiting to be processed.
+          </p>
+          <p className="mt-1 text-[11px] font-bold text-emerald-600">
+            ● Live — updates every 3 seconds
+          </p>
+        </div>
         <button
-          onClick={() => setActiveTab("orders")}
-          className={`pb-2 text-sm font-bold ${
-            activeTab === "orders"
-              ? "border-b-2 border-orange-500 text-orange-600"
-              : "text-neutral-500"
-          }`}
+          type="button"
+          onClick={() => refetch()}
+          disabled={refreshing}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-neutral-700 transition hover:border-orange-400 hover:text-orange-600 disabled:opacity-60"
         >
-          Orders
+          <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
+          {refreshing ? "Refreshing..." : "Refresh"}
         </button>
-        <button
-          onClick={() => setActiveTab("products")}
-          className={`pb-2 text-sm font-bold ${
-            activeTab === "products"
-              ? "border-b-2 border-orange-500 text-orange-600"
-              : "text-neutral-500"
-          }`}
+      </div>
+      {errorMsg && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {errorMsg}
+        </div>
+      )}
+      {loading ? (
+        <div className="rounded-2xl border border-neutral-200 bg-white">
+          <Loader text="Loading new orders" />
+        </div>
+      ) : items.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-12 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-500">
+            <CheckCircle2 size={26} />
+          </div>
+          <h3 className="mt-4 text-lg font-extrabold text-neutral-900">
+            All caught up!
+          </h3>
+          <p className="mt-1 text-sm text-neutral-500">
+            No new orders waiting.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {items.map((o) => (
+            <article
+              key={o._id}
+              className="overflow-hidden rounded-2xl border-2 border-red-200 bg-white shadow-md ring-1 ring-red-100"
+            >
+              <div className="flex flex-col gap-3 border-b border-red-100 bg-red-50/60 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-red-500 text-white shadow-sm">
+                    <Clock size={20} />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-neutral-500 sm:text-sm">
+                        {o.orderNumber}
+                      </span>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-red-700 ring-1 ring-red-200">
+                        <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
+                        NEW
+                      </span>
+                      {o.paymentStatus !== "not_required" && (
+                        <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700 ring-1 ring-amber-200">
+                          {o.paymentStatus.replaceAll("_", " ")}
+                        </span>
+                      )}
+                      {o.deliveryZone && ZONE_LABELS[o.deliveryZone] && (
+                        <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700 ring-1 ring-blue-200">
+                          {ZONE_LABELS[o.deliveryZone]}
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1 truncate text-sm font-extrabold text-neutral-900 sm:text-base">
+                      {o.customerName}
+                    </p>
+                    {o.createdAt && (
+                      <p className="text-xs text-neutral-400">
+                        {new Date(o.createdAt).toLocaleString("en-GB", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                  <div className="text-right">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                      Total
+                    </p>
+                    <p className="text-lg font-black text-neutral-900 tabular-nums">
+                      {money(o.total)}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="p-4 sm:p-5">
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div>
+                    <p className="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                      Customer
+                    </p>
+                    <p className="flex items-center gap-2 text-sm text-neutral-700">
+                      <Phone size={13} className="shrink-0 text-neutral-400" />
+                      <a
+                        href={`tel:${o.phone}`}
+                        className="font-mono hover:text-orange-600"
+                      >
+                        {o.phone}
+                      </a>
+                    </p>
+                    {(o.address || o.city) && (
+                      <p className="mt-1 flex items-start gap-2 text-sm text-neutral-700">
+                        <MapPin
+                          size={13}
+                          className="mt-0.5 shrink-0 text-neutral-400"
+                        />
+                        <span>
+                          {o.address}
+                          {o.city ? `, ${o.city}` : ""}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                  <div>
+                    <p className="mb-1 text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                      Items ({o.items?.length || 0})
+                    </p>
+                    <ul className="space-y-1 text-sm text-neutral-700">
+                      {(o.items || []).map((i, idx) => (
+                        <li key={idx} className="flex flex-wrap gap-1">
+                          <span className="font-semibold">{i.title}</span>
+                          {i.size && (
+                            <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">
+                              {i.size}
+                            </span>
+                          )}
+                          <span className="text-neutral-500">
+                            ×{i.quantity}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+                <div className="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => processOrder(o._id, "confirmed")}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
+                  >
+                    <CheckCircle2 size={14} /> Confirm
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => processOrder(o._id, "processing")}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-violet-700"
+                  >
+                    <Package size={14} /> Process
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => processOrder(o._id, "shipped")}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-indigo-700"
+                  >
+                    <Truck size={14} /> Ship
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => processOrder(o._id, "cancelled")}
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-red-700"
+                  >
+                    <XCircle size={14} /> Cancel
+                  </button>
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* Admin Orders */
+const ORDER_STATUS_META = {
+  pending: {
+    label: "Pending",
+    color: "bg-amber-50 text-amber-700 ring-amber-200",
+    dot: "bg-amber-500",
+    icon: Clock,
+  },
+  confirmed: {
+    label: "Confirmed",
+    color: "bg-blue-50 text-blue-700 ring-blue-200",
+    dot: "bg-blue-500",
+    icon: PackageCheck,
+  },
+  processing: {
+    label: "Processing",
+    color: "bg-violet-50 text-violet-700 ring-violet-200",
+    dot: "bg-violet-500",
+    icon: Package,
+  },
+  shipped: {
+    label: "Shipped",
+    color: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+    dot: "bg-indigo-500",
+    icon: Truck,
+  },
+  delivered: {
+    label: "Delivered",
+    color: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    dot: "bg-emerald-500",
+    icon: CheckCircle2,
+  },
+  cancelled: {
+    label: "Cancelled",
+    color: "bg-red-50 text-red-700 ring-red-200",
+    dot: "bg-red-500",
+    icon: XCircle,
+  },
+};
+
+const PAYMENT_STATUS_META = {
+  not_required: {
+    label: "Pay on delivery",
+    color: "bg-stone-100 text-stone-600 ring-stone-200",
+  },
+  pending_verification: {
+    label: "Pending verification",
+    color: "bg-amber-50 text-amber-700 ring-amber-200",
+  },
+  verified: {
+    label: "Verified",
+    color: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  },
+  rejected: { label: "Rejected", color: "bg-red-50 text-red-700 ring-red-200" },
+};
+
+function OrderDiscountEditor({ order, onUpdated }) {
+  const [type, setType] = useState(order.discountType || "none");
+  const [value, setValue] = useState(String(order.discountValue || ""));
+  const [note, setNote] = useState(order.discountNote || "");
+  const [saving, setSaving] = useState(false);
+  const subtotal = Number(order.subtotal || 0);
+  const amount =
+    type === "fixed"
+      ? Math.min(subtotal, Math.max(0, Number(value) || 0))
+      : type === "percent"
+        ? Math.min(
+            subtotal,
+            Math.round(
+              (subtotal * Math.min(100, Math.max(0, Number(value) || 0))) / 100,
+            ),
+          )
+        : 0;
+
+  async function saveDiscount() {
+    if (
+      type !== "none" &&
+      (!(Number(value) > 0) || !Number.isFinite(Number(value)))
+    ) {
+      msg("Enter a valid discount value", "warning");
+      return;
+    }
+    setSaving(true);
+    try {
+      await api(`/admin/orders/${order._id}/discount`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          discountType: type,
+          discountValue: type === "none" ? 0 : Number(value),
+          discountNote: note,
+        }),
+      });
+      msg("Order discount updated");
+      await onUpdated?.();
+    } catch (e) {
+      msg(e.message || "Discount update failed", "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-3 rounded-xl border border-orange-200 bg-orange-50/60 p-3">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h4 className="text-xs font-extrabold uppercase tracking-wide text-orange-800">
+          Admin discount
+        </h4>
+        <span className="text-xs font-bold text-orange-700">
+          Current: {money(order.discountAmount || 0)}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <select
+          value={type}
+          onChange={(e) => setType(e.target.value)}
+          className="min-h-10 rounded-lg border border-orange-200 bg-white px-3 text-sm"
         >
-          Products
+          <option value="none">No discount</option>
+          <option value="fixed">Fixed amount (৳)</option>
+          <option value="percent">Percentage (%)</option>
+        </select>
+        <input
+          type="number"
+          min="0"
+          max={type === "percent" ? 100 : subtotal}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={type === "none"}
+          placeholder={type === "percent" ? "Discount %" : "Discount amount"}
+          className="min-h-10 rounded-lg border border-orange-200 bg-white px-3 text-sm disabled:opacity-50"
+        />
+        <input
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          maxLength={200}
+          placeholder="Discount note (optional)"
+          className="min-h-10 rounded-lg border border-orange-200 bg-white px-3 text-sm"
+        />
+      </div>
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-neutral-600">
+          Subtotal {money(subtotal)} · Discount −{money(amount)} · Delivery{" "}
+          {money(order.deliveryCharge)} ·{" "}
+          <b>
+            Payable{" "}
+            {money(
+              Math.max(
+                0,
+                subtotal - amount + Number(order.deliveryCharge || 0),
+              ),
+            )}
+          </b>
+        </p>
+        <button
+          type="button"
+          onClick={saveDiscount}
+          disabled={saving}
+          className="min-h-9 rounded-lg bg-orange-600 px-4 text-xs font-bold text-white hover:bg-orange-700 disabled:opacity-60"
+        >
+          {saving ? "Saving..." : "Apply discount"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function AdminOrders() {
+  const queryClient = useQueryClient();
+  const [activeTab, setActiveTab] = useState("all");
+  const [query, setQuery] = useState("");
+  const [expandedId, setExpandedId] = useState(null);
+
+  const {
+    data: items = [],
+    isLoading: loading,
+    isFetching: refreshing,
+    error,
+    refetch,
+  } = useQuery({
+    queryKey: orderKeys.adminList,
+    queryFn: () => apiFetch("/admin/orders"),
+    refetchInterval: 5000,
+    refetchIntervalInBackground: true,
+    staleTime: 0,
+  });
+
+  const errorMsg = error?.message || "";
+
+  async function refresh(showSpinner = false) {
+    if (showSpinner) await refetch();
+    else
+      await queryClient.invalidateQueries({
+        queryKey: orderKeys.adminList,
+        refetchType: "all",
+      });
+  }
+
+  async function update(id, patch) {
+    try {
+      await api("/admin/orders/" + id, {
+        method: "PATCH",
+        body: JSON.stringify(patch),
+      });
+      msg("Order updated");
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: orderKeys.adminList,
+          refetchType: "all",
+        }),
+        queryClient.invalidateQueries({
+          queryKey: orderKeys.newOrders,
+          refetchType: "all",
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["orders"],
+          refetchType: "all",
+        }),
+      ]);
+      broadcastOrderChange("status-changed", { orderId: id, patch });
+    } catch (e) {
+      msg(e.message, "error");
+    }
+  }
+
+  async function updateDeliveryCharge(id, newCharge) {
+    const val = Math.max(0, Number(newCharge) || 0);
+    try {
+      await api(`/admin/orders/${id}/delivery-charge`, {
+        method: "PATCH",
+        body: JSON.stringify({ deliveryCharge: val }),
+      });
+      msg("Delivery charge updated");
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: orderKeys.adminList,
+          refetchType: "all",
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["orders"],
+          refetchType: "all",
+        }),
+      ]);
+      broadcastOrderChange("status-changed", { orderId: id });
+    } catch (e) {
+      msg(e.message, "error");
+    }
+  }
+
+  async function deleteOrder(id, orderNumber) {
+    const result = await Swal.fire({
+      title: "Delete this order?",
+      html: `Order <b>${orderNumber}</b> permanently delete হবে।<br/><span style="color:#dc2626;font-size:13px;">এই কাজটি undo করা যাবে না।</span>`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#dc2626",
+      cancelButtonColor: "#6b7280",
+      confirmButtonText: "Yes, delete it",
+      cancelButtonText: "Cancel",
+      reverseButtons: true,
+    });
+    if (!result.isConfirmed) return;
+    try {
+      await api(`/admin/orders/${id}`, { method: "DELETE" });
+      await Promise.all([
+        queryClient.invalidateQueries({
+          queryKey: orderKeys.adminList,
+          refetchType: "all",
+        }),
+        queryClient.invalidateQueries({
+          queryKey: orderKeys.newOrders,
+          refetchType: "all",
+        }),
+        queryClient.invalidateQueries({
+          queryKey: ["orders"],
+          refetchType: "all",
+        }),
+      ]);
+      broadcastOrderChange("deleted", { orderId: id });
+      if (expandedId === id) setExpandedId(null);
+      msg("Order deleted successfully");
+    } catch (e) {
+      msg(e.message, "error");
+    }
+  }
+
+  const stats = useMemo(() => {
+    const total = items.length;
+    const pending = items.filter((o) => o.status === "pending").length;
+    const processing = items.filter((o) =>
+      ["confirmed", "processing", "shipped"].includes(o.status),
+    ).length;
+    const delivered = items.filter((o) => o.status === "delivered").length;
+    const cancelled = items.filter((o) => o.status === "cancelled").length;
+    const totalRevenue = items
+      .filter((o) => o.status !== "cancelled")
+      .reduce((s, o) => s + Number(o.total || 0), 0);
+    const successRevenue = items
+      .filter((o) => o.status === "delivered")
+      .reduce((s, o) => s + Number(o.total || 0), 0);
+    const pendingPayment = items.filter(
+      (o) => o.paymentStatus === "pending_verification",
+    ).length;
+    return {
+      total,
+      pending,
+      processing,
+      delivered,
+      cancelled,
+      totalRevenue,
+      successRevenue,
+      pendingPayment,
+    };
+  }, [items]);
+
+  const tabs = [
+    { id: "all", label: "All", count: stats.total },
+    { id: "pending", label: "Pending", count: stats.pending },
+    { id: "active", label: "Active", count: stats.processing },
+    { id: "delivered", label: "Delivered", count: stats.delivered },
+    { id: "cancelled", label: "Cancelled", count: stats.cancelled },
+    { id: "payment_due", label: "Payment due", count: stats.pendingPayment },
+  ];
+
+  const filtered = useMemo(() => {
+    let list = items;
+    if (activeTab === "pending")
+      list = list.filter((o) => o.status === "pending");
+    else if (activeTab === "active")
+      list = list.filter((o) =>
+        ["confirmed", "processing", "shipped"].includes(o.status),
+      );
+    else if (activeTab === "delivered")
+      list = list.filter((o) => o.status === "delivered");
+    else if (activeTab === "cancelled")
+      list = list.filter((o) => o.status === "cancelled");
+    else if (activeTab === "payment_due")
+      list = list.filter((o) => o.paymentStatus === "pending_verification");
+    const q = query.trim().toLowerCase();
+    if (q) {
+      list = list.filter(
+        (o) =>
+          String(o.orderNumber || "")
+            .toLowerCase()
+            .includes(q) ||
+          String(o.customerName || "")
+            .toLowerCase()
+            .includes(q) ||
+          String(o.phone || "")
+            .toLowerCase()
+            .includes(q),
+      );
+    }
+    return list;
+  }, [items, activeTab, query]);
+
+  return (
+    <section className="adminmain">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-orange-600">
+            FULFILMENT
+          </span>
+          <h1 className="mt-1 text-3xl font-black tracking-tight text-neutral-900 sm:text-4xl">
+            Orders
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            Manage deliveries, verify payments and keep customers happy.
+          </p>
+          <p className="mt-1 text-[11px] font-bold text-emerald-600">
+            ● Live — updates every 5 seconds
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => refresh(true)}
+          disabled={refreshing}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-sm font-bold text-neutral-700 transition hover:border-orange-400 hover:text-orange-600 disabled:opacity-60"
+        >
+          <RefreshCw size={15} className={refreshing ? "animate-spin" : ""} />
+          {refreshing ? "Refreshing..." : "Refresh"}
         </button>
       </div>
 
-      <div className="mt-6">
-        {activeTab === "orders" && (
-          <div className="rounded-2xl border border-neutral-200 bg-white p-4">
-            {isLoading ? (
-              <Loader text="Loading orders" />
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b bg-neutral-50 text-xs font-bold uppercase text-neutral-500">
-                      <th className="px-4 py-3">Order</th>
-                      <th className="px-4 py-3">Customer</th>
-                      <th className="px-4 py-3">Total</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Action</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {orders.map((o) => (
-                      <tr key={o._id} className="border-b last:border-0">
-                        <td className="px-4 py-3 font-semibold">
+      <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 to-white p-4 ring-1 ring-inset ring-orange-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-orange-700">
+                Total order revenue
+              </p>
+              <p className="mt-1 text-2xl font-black text-orange-900 tabular-nums sm:text-3xl">
+                {money(stats.totalRevenue)}
+              </p>
+              <p className="mt-1 text-[11px] text-orange-700/70">
+                All orders excluding cancelled ({stats.total - stats.cancelled}{" "}
+                orders)
+              </p>
+            </div>
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-500 text-white shadow-sm">
+              <Wallet size={22} />
+            </div>
+          </div>
+        </div>
+        <div className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 ring-1 ring-inset ring-emerald-100">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">
+                Total success revenue
+              </p>
+              <p className="mt-1 text-2xl font-black text-emerald-900 tabular-nums sm:text-3xl">
+                {money(stats.successRevenue)}
+              </p>
+              <p className="mt-1 text-[11px] text-emerald-700/70">
+                Delivered orders only ({stats.delivered} orders)
+              </p>
+            </div>
+            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500 text-white shadow-sm">
+              <TrendingUp size={22} />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <StatCard
+          label="Total orders"
+          value={stats.total}
+          tone="neutral"
+          icon={Package}
+        />
+        <StatCard
+          label="Pending"
+          value={stats.pending}
+          tone="amber"
+          icon={Clock}
+        />
+        <StatCard
+          label="Active"
+          value={stats.processing}
+          tone="violet"
+          icon={Truck}
+        />
+        <StatCard
+          label="Delivered"
+          value={stats.delivered}
+          tone="emerald"
+          icon={CheckCircle2}
+        />
+        <StatCard
+          label="Cancelled"
+          value={stats.cancelled}
+          tone="red"
+          icon={XCircle}
+        />
+        <StatCard
+          label="Payment due"
+          value={stats.pendingPayment}
+          tone="red"
+          icon={CreditCard}
+        />
+      </div>
+
+      {errorMsg && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {errorMsg}
+        </div>
+      )}
+
+      <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center sm:p-4">
+        <div className="-mx-1 flex flex-1 gap-1.5 overflow-x-auto px-1">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setActiveTab(t.id)}
+              className={`flex shrink-0 items-center gap-2 rounded-xl px-3 py-2 text-xs font-bold transition ${activeTab === t.id ? "bg-neutral-950 text-white" : "bg-neutral-50 text-neutral-600 hover:bg-neutral-100"}`}
+            >
+              {t.label}
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-black ${activeTab === t.id ? "bg-white/20 text-white" : "bg-white text-neutral-500"}`}
+              >
+                {t.count}
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl bg-neutral-50 px-3 transition focus-within:ring-2 focus-within:ring-orange-400 sm:max-w-xs">
+          <Search size={16} className="shrink-0 text-neutral-400" />
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search order, name, phone..."
+            className="w-full min-w-0 bg-transparent py-2 text-sm outline-none placeholder:text-neutral-400"
+          />
+          {query && (
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className="shrink-0 text-[11px] font-bold text-neutral-500 hover:text-orange-600"
+            >
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="rounded-2xl border border-neutral-200 bg-white">
+          <Loader text="Loading orders" />
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-neutral-300 bg-white p-12 text-center">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-orange-50 text-orange-500">
+            <Package size={26} />
+          </div>
+          <h3 className="mt-4 text-lg font-extrabold text-neutral-900">
+            No orders found
+          </h3>
+          <p className="mt-1 text-sm text-neutral-500">
+            {query
+              ? "Try a different search term or clear filters."
+              : "New orders will appear here as they come in."}
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((o) => {
+            const statusMeta =
+              ORDER_STATUS_META[o.status] || ORDER_STATUS_META.pending;
+            const paymentMeta =
+              PAYMENT_STATUS_META[o.paymentStatus] ||
+              PAYMENT_STATUS_META.not_required;
+            const StatusIcon = statusMeta.icon;
+            const expanded = expandedId === o._id;
+            const zone = o.deliveryZone;
+            return (
+              <article
+                key={o._id}
+                className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm transition hover:border-neutral-300"
+              >
+                <div className="flex flex-col gap-3 border-b border-neutral-100 p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-neutral-950 text-white">
+                      <StatusIcon size={20} />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-xs font-bold text-neutral-500 sm:text-sm">
                           {o.orderNumber}
-                        </td>
-                        <td className="px-4 py-3">
-                          {o.customerName} <br />{" "}
-                          <span className="text-xs text-neutral-500">
-                            {o.phone}
-                          </span>
-                        </td>
-                        <td className="px-4 py-3 font-bold">
-                          {money(o.total)}
-                        </td>
-                        <td className="px-4 py-3">
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${statusMeta.color}`}
+                        >
                           <span
-                            className={`rounded-full px-2 py-1 text-[10px] font-bold uppercase ${
-                              o.status === "delivered"
-                                ? "bg-green-100 text-green-700"
-                                : o.status === "pending"
-                                  ? "bg-orange-100 text-orange-700"
-                                  : "bg-blue-100 text-blue-700"
-                            }`}
+                            className={`h-1.5 w-1.5 rounded-full ${statusMeta.dot}`}
+                          />
+                          {statusMeta.label}
+                        </span>
+                        {o.paymentStatus !== "not_required" && (
+                          <span
+                            className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${paymentMeta.color}`}
                           >
-                            {o.status}
+                            {paymentMeta.label}
                           </span>
-                        </td>
-                        <td className="px-4 py-3">
-                          <select
-                            value={o.status}
-                            onChange={(e) =>
-                              updateStatus(o._id, e.target.value)
-                            }
-                            className="rounded border border-neutral-300 px-2 py-1 text-xs"
-                          >
-                            <option value="pending">Pending</option>
-                            <option value="confirmed">Confirmed</option>
-                            <option value="shipped">Shipped</option>
-                            <option value="delivered">Delivered</option>
-                            <option value="cancelled">Cancelled</option>
-                          </select>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                        )}
+                        {zone && ZONE_LABELS[zone] && (
+                          <span className="inline-flex items-center rounded-full bg-blue-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-blue-700 ring-1 ring-blue-200">
+                            {ZONE_LABELS[zone]}
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-1 truncate text-sm font-extrabold text-neutral-900 sm:text-base">
+                        {o.customerName}
+                      </p>
+                      {o.createdAt && (
+                        <p className="text-xs text-neutral-400">
+                          {new Date(o.createdAt).toLocaleString("en-GB", {
+                            day: "2-digit",
+                            month: "short",
+                            year: "numeric",
+                            hour: "2-digit",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0 items-center justify-between gap-3 sm:justify-end">
+                    <div className="text-right">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
+                        Total
+                      </p>
+                      <p className="text-lg font-black text-neutral-900 tabular-nums">
+                        {money(o.total)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setExpandedId(expanded ? null : o._id)}
+                      className="flex h-10 w-10 items-center justify-center rounded-xl border border-neutral-200 text-neutral-600 transition hover:border-orange-400 hover:text-orange-600"
+                      aria-expanded={expanded}
+                      aria-label={expanded ? "Collapse" : "Expand"}
+                    >
+                      {expanded ? (
+                        <ChevronUp size={18} />
+                      ) : (
+                        <ChevronDown size={18} />
+                      )}
+                    </button>
+                  </div>
+                </div>
+                {expanded && (
+                  <div className="grid gap-5 p-4 sm:p-5 lg:grid-cols-2">
+                    <div className="space-y-4">
+                      <div>
+                        <h4 className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                          Customer
+                        </h4>
+                        <div className="space-y-1.5 text-sm">
+                          <p className="flex items-center gap-2 text-neutral-700">
+                            <UserRound
+                              size={14}
+                              className="shrink-0 text-neutral-400"
+                            />
+                            <span className="font-semibold text-neutral-900">
+                              {o.customerName}
+                            </span>
+                          </p>
+                          <p className="flex items-center gap-2 text-neutral-700">
+                            <Phone
+                              size={14}
+                              className="shrink-0 text-neutral-400"
+                            />
+                            <a
+                              href={`tel:${o.phone}`}
+                              className="font-mono hover:text-orange-600"
+                            >
+                              {o.phone}
+                            </a>
+                          </p>
+                          {(o.address || o.city) && (
+                            <p className="flex items-start gap-2 text-neutral-700">
+                              <MapPin
+                                size={14}
+                                className="mt-0.5 shrink-0 text-neutral-400"
+                              />
+                              <span>
+                                {o.address}
+                                {o.city ? `, ${o.city}` : ""}
+                              </span>
+                            </p>
+                          )}
+                          {zone && ZONE_LABELS[zone] && (
+                            <p className="flex items-center gap-2 text-neutral-700">
+                              <Truck
+                                size={14}
+                                className="shrink-0 text-neutral-400"
+                              />
+                              <span className="text-xs font-bold text-blue-700">
+                                {ZONE_LABELS[zone]}
+                              </span>
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                      <div>
+                        <h4 className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                          Items ({o.items?.length || 0})
+                        </h4>
+                        <div className="divide-y divide-neutral-100 rounded-xl border border-neutral-200">
+                          {(o.items || []).map((it, n) => (
+                            <div
+                              key={n}
+                              className="flex items-center gap-3 p-2.5 text-sm"
+                            >
+                              <div className="h-11 w-11 shrink-0 overflow-hidden rounded-lg bg-neutral-100">
+                                <img
+                                  src={
+                                    it.image ||
+                                    "https://placehold.co/80x80?text=Item"
+                                  }
+                                  alt={it.title}
+                                  className="h-full w-full object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate font-semibold text-neutral-900">
+                                  {it.title}
+                                </p>
+                                <p className="text-xs text-neutral-500">
+                                  Qty {it.quantity}
+                                  {it.size ? (
+                                    <>
+                                      {` · `}
+                                      <span className="rounded bg-orange-100 px-1.5 py-0.5 text-[10px] font-bold text-orange-700">
+                                        Size: {it.size}
+                                      </span>
+                                    </>
+                                  ) : null}{" "}
+                                  · {money(it.price)} each
+                                </p>
+                              </div>
+                              <p className="shrink-0 font-bold text-neutral-900 tabular-nums">
+                                {money(
+                                  Number(it.price || 0) *
+                                    Number(it.quantity || 1),
+                                )}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="mt-3 space-y-1 rounded-xl bg-neutral-50 p-3 text-sm">
+                          <div className="flex justify-between text-neutral-600">
+                            <span>Subtotal</span>
+                            <span className="tabular-nums">
+                              {money(o.subtotal)}
+                            </span>
+                          </div>
+                          <div className="flex justify-between text-neutral-600">
+                            <span>Delivery</span>
+                            <span className="tabular-nums">
+                              {money(o.deliveryCharge)}
+                            </span>
+                          </div>
+                          {Number(o.discountAmount || 0) > 0 && (
+                            <div className="flex justify-between text-emerald-700">
+                              <span>
+                                Admin discount{" "}
+                                {o.discountNote ? `(${o.discountNote})` : ""}
+                              </span>
+                              <span className="tabular-nums">
+                                −{money(o.discountAmount)}
+                              </span>
+                            </div>
+                          )}
+                          <div className="flex justify-between border-t border-neutral-200 pt-1.5 font-black text-neutral-900">
+                            <span>Total</span>
+                            <span className="tabular-nums">
+                              {money(o.total)}
+                            </span>
+                          </div>
+                        </div>
+                        <OrderDiscountEditor
+                          order={o}
+                          onUpdated={() => refresh(true)}
+                        />
+                      </div>
+                    </div>
+                    <div className="space-y-4">
+                      <div>
+                        <h4 className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                          Payment
+                        </h4>
+                        <div className="rounded-xl border border-neutral-200 p-3 text-sm">
+                          <div className="flex items-center justify-between">
+                            <span className="text-neutral-500">Method</span>
+                            <span className="font-semibold capitalize">
+                              {o.paymentMethod || "—"}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between">
+                            <span className="text-neutral-500">
+                              Transaction ID
+                            </span>
+                            <span className="font-mono text-xs">
+                              {o.transactionId || "—"}
+                            </span>
+                          </div>
+                          <div className="mt-1.5 flex items-center justify-between">
+                            <span className="text-neutral-500">Status</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide ring-1 ${paymentMeta.color}`}
+                            >
+                              {paymentMeta.label}
+                            </span>
+                          </div>
+                          {o.paymentScreenshot && (
+                            <a
+                              href={o.paymentScreenshot}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-orange-600 hover:underline"
+                            >
+                              <ImageIcon size={12} /> View screenshot ↗
+                            </a>
+                          )}
+                        </div>
+                      </div>
+
+                      <div>
+                        <h4 className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                          Delivery charge (override)
+                        </h4>
+                        <div className="rounded-xl border border-orange-200 bg-orange-50/60 p-3">
+                          <p className="mb-2 text-xs text-neutral-700">
+                            Current:{" "}
+                            <b className="text-orange-700">
+                              {money(o.deliveryCharge)}
+                            </b>
+                          </p>
+                          <div className="flex flex-wrap gap-2">
+                            <input
+                              type="number"
+                              min="0"
+                              defaultValue={o.deliveryCharge}
+                              onBlur={(e) => {
+                                const val = Number(e.target.value);
+                                if (val !== o.deliveryCharge)
+                                  updateDeliveryCharge(o._id, val);
+                              }}
+                              className="min-h-10 w-24 rounded-lg border border-neutral-200 bg-white px-3 text-sm font-bold outline-none focus:border-orange-500"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => updateDeliveryCharge(o._id, 0)}
+                              className="min-h-10 rounded-lg border border-emerald-200 bg-emerald-50 px-3 text-xs font-bold text-emerald-700 transition hover:bg-emerald-100"
+                            >
+                              Make Free
+                            </button>
+                          </div>
+                          <p className="mt-2 text-[10px] text-neutral-500">
+                            পরিবর্তন করলে customer-এর total automatically update
+                            হবে।
+                          </p>
+                        </div>
+                      </div>
+
+                      <div>
+                        <h4 className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                          Update status
+                        </h4>
+                        <div className="grid gap-2 sm:grid-cols-2">
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-bold text-neutral-600">
+                              Order status
+                            </span>
+                            <select
+                              value={o.status}
+                              onChange={(e) =>
+                                update(o._id, { status: e.target.value })
+                              }
+                              className="min-h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm font-semibold outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                            >
+                              {[
+                                "pending",
+                                "confirmed",
+                                "processing",
+                                "shipped",
+                                "delivered",
+                                "cancelled",
+                              ].map((s) => (
+                                <option key={s} value={s}>
+                                  {ORDER_STATUS_META[s]?.label || s}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-bold text-neutral-600">
+                              Payment status
+                            </span>
+                            <select
+                              value={o.paymentStatus}
+                              onChange={(e) =>
+                                update(o._id, { paymentStatus: e.target.value })
+                              }
+                              className="min-h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm font-semibold outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100"
+                            >
+                              {[
+                                "not_required",
+                                "pending_verification",
+                                "verified",
+                                "rejected",
+                              ].map((s) => (
+                                <option key={s} value={s}>
+                                  {PAYMENT_STATUS_META[s]?.label || s}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        </div>
+                      </div>
+
+                      <div className="mt-4 rounded-xl border border-red-200 bg-red-50/60 p-3">
+                        <h4 className="mb-2 text-[10px] font-extrabold uppercase tracking-wider text-red-700">
+                          Danger zone
+                        </h4>
+                        <p className="mb-2 text-xs text-neutral-700">
+                          Order permanently delete করলে আর recover করা যাবে না।
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => deleteOrder(o._id, o.orderNumber)}
+                          className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-red-700"
+                        >
+                          <Trash2 size={14} /> Delete this order
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+function AdminHomepageSections() {
+  const qc = useQueryClient();
+  const { data: sections = [], isLoading } = useQuery({
+    queryKey: ["admin-home-sections"],
+    queryFn: () => apiFetch("/admin/homepage/sections"),
+  });
+  const { data: products = [] } = useQuery({
+    queryKey: ["admin-products"],
+    queryFn: () => apiFetch("/admin/products"),
+  });
+  const blank = {
+    key: "",
+    title: "",
+    eyebrow: "",
+    subtitle: "",
+    mode: "manual",
+    layout: "standard",
+    category: "",
+    limit: 8,
+    productIds: [],
+    active: true,
+    sortOrder: 0,
+  };
+  const [form, setForm] = useState(blank);
+  const [editing, setEditing] = useState("");
+  const [saving, setSaving] = useState(false);
+  const set = (k, v) => setForm((old) => ({ ...old, [k]: v }));
+
+  function edit(s) {
+    setEditing(s._id);
+    setForm({
+      ...blank,
+      ...s,
+      key: s.key || "",
+      productIds: (s.productIds || []).map((p) => String(p._id || p)),
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function save(e) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await api(
+        editing
+          ? `/admin/homepage/sections/${editing}`
+          : "/admin/homepage/sections",
+        {
+          method: editing ? "PATCH" : "POST",
+          body: form,
+        },
+      );
+      await qc.invalidateQueries({ queryKey: ["admin-home-sections"] });
+      setForm(blank);
+      setEditing("");
+      msg("Homepage section saved");
+    } catch (err) {
+      msg(err.message, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(id) {
+    const ok = await Swal.fire({
+      title: "Delete section?",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#dc2626",
+    });
+    if (!ok.isConfirmed) return;
+    try {
+      await api(`/admin/homepage/sections/${id}`, { method: "DELETE" });
+      await qc.invalidateQueries({ queryKey: ["admin-home-sections"] });
+      msg("Section deleted");
+    } catch (e) {
+      msg(e.message, "error");
+    }
+  }
+
+  return (
+    <section className="adminmain">
+      <Heading
+        tag="STORE CONTENT"
+        title="Homepage Sections"
+        desc="Choose exactly which products appear in each homepage section."
+      />
+      <form
+        onSubmit={save}
+        className="mb-6 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm sm:p-6"
+      >
+        <h2 className="mb-4 text-lg font-extrabold">
+          {editing ? "Edit section" : "Create homepage section"}
+        </h2>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <label className="text-xs font-bold">
+            Section key
+            <input
+              required
+              value={form.key}
+              disabled={!!editing}
+              onChange={(e) =>
+                set(
+                  "key",
+                  e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "-"),
+                )
+              }
+              placeholder="featured-products"
+              className="mt-1 min-h-11 w-full rounded-lg border px-3 text-sm font-normal"
+            />
+          </label>
+          <label className="text-xs font-bold">
+            Title
+            <input
+              value={form.title}
+              onChange={(e) => set("title", e.target.value)}
+              placeholder="Featured Products"
+              className="mt-1 min-h-11 w-full rounded-lg border px-3 text-sm font-normal"
+            />
+          </label>
+          <label className="text-xs font-bold">
+            Eyebrow
+            <input
+              value={form.eyebrow}
+              onChange={(e) => set("eyebrow", e.target.value)}
+              placeholder="THE GOOD STUFF"
+              className="mt-1 min-h-11 w-full rounded-lg border px-3 text-sm font-normal"
+            />
+          </label>
+          <label className="text-xs font-bold">
+            Subtitle
+            <input
+              value={form.subtitle}
+              onChange={(e) => set("subtitle", e.target.value)}
+              className="mt-1 min-h-11 w-full rounded-lg border px-3 text-sm font-normal"
+            />
+          </label>
+          <label className="text-xs font-bold">
+            Product source
+            <select
+              value={form.mode}
+              onChange={(e) => set("mode", e.target.value)}
+              className="mt-1 min-h-11 w-full rounded-lg border bg-white px-3 text-sm font-normal"
+            >
+              <option value="manual">Manually selected</option>
+              <option value="auto">Category / Latest</option>
+              <option value="newest">Newest arrivals</option>
+              <option value="bestseller">Best sellers</option>
+              <option value="discounted">Discounted products</option>
+            </select>
+          </label>
+          <label className="text-xs font-bold">
+            Section design
+            <select
+              value={form.layout || "standard"}
+              onChange={(e) => set("layout", e.target.value)}
+              className="mt-1 min-h-11 w-full rounded-lg border bg-white px-3 text-sm font-normal"
+            >
+              <option value="standard">Standard product cards</option>
+              <option value="top-selling">
+                Top Selling (horizontal cards)
+              </option>
+            </select>
+          </label>
+          <label className="text-xs font-bold">
+            Category (auto only)
+            <input
+              value={form.category}
+              onChange={(e) => set("category", e.target.value)}
+              placeholder="Oversized T-shirt"
+              className="mt-1 min-h-11 w-full rounded-lg border px-3 text-sm font-normal"
+            />
+          </label>
+          <label className="text-xs font-bold">
+            Number of products
+            <input
+              type="number"
+              min="1"
+              max="40"
+              value={form.limit}
+              onChange={(e) => set("limit", Number(e.target.value))}
+              className="mt-1 min-h-11 w-full rounded-lg border px-3 text-sm font-normal"
+            />
+          </label>
+          <label className="text-xs font-bold">
+            Display order
+            <input
+              type="number"
+              value={form.sortOrder}
+              onChange={(e) => set("sortOrder", Number(e.target.value))}
+              className="mt-1 min-h-11 w-full rounded-lg border px-3 text-sm font-normal"
+            />
+          </label>
+        </div>
+        {form.mode === "manual" && (
+          <div className="mt-4">
+            <p className="mb-2 text-xs font-extrabold uppercase text-neutral-500">
+              Select products in display order
+            </p>
+            <div className="grid max-h-64 grid-cols-1 gap-2 overflow-auto rounded-xl border border-neutral-200 p-3 sm:grid-cols-2 lg:grid-cols-3">
+              {products.map((p) => (
+                <label
+                  key={p._id}
+                  className="flex cursor-pointer items-center gap-2 rounded-lg p-2 text-sm hover:bg-neutral-50"
+                >
+                  <input
+                    type="checkbox"
+                    checked={form.productIds.includes(String(p._id))}
+                    onChange={(e) =>
+                      set(
+                        "productIds",
+                        e.target.checked
+                          ? [...form.productIds, String(p._id)]
+                          : form.productIds.filter(
+                              (id) => id !== String(p._id),
+                            ),
+                      )
+                    }
+                  />
+                  <span className="min-w-0 flex-1 truncate">{p.title}</span>
+                  <span className="text-xs text-neutral-400">৳{p.price}</span>
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-neutral-400">
+              Selected: {form.productIds.length}. Items follow selection order.
+            </p>
+          </div>
+        )}
+        <label className="mt-4 flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.active}
+            onChange={(e) => set("active", e.target.checked)}
+          />{" "}
+          Visible on homepage
+        </label>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button
+            disabled={saving}
+            className="rounded-lg bg-neutral-950 px-5 py-3 text-sm font-bold text-white disabled:opacity-60"
+          >
+            {saving
+              ? "Saving..."
+              : editing
+                ? "Update section"
+                : "Create section"}
+          </button>
+          {editing && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditing("");
+                setForm(blank);
+              }}
+              className="rounded-lg border px-5 py-3 text-sm font-bold"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+      <div className="space-y-3">
+        {isLoading ? (
+          <Loader text="Loading sections" />
+        ) : (
+          sections.map((s) => (
+            <article
+              key={s._id}
+              className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <b>{s.title || s.key}</b>
+                  <span className="rounded-full bg-neutral-100 px-2 py-1 text-[10px] font-bold">
+                    {s.mode}
+                  </span>
+                  {s.layout === "top-selling" && (
+                    <span className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-bold text-orange-700">
+                      Top Selling layout
+                    </span>
+                  )}
+                  <span
+                    className={`rounded-full px-2 py-1 text-[10px] font-bold ${s.active ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}
+                  >
+                    {s.active ? "Visible" : "Hidden"}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-neutral-500">
+                  {s.eyebrow} · {s.limit} products · Order {s.sortOrder}
+                </p>
               </div>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => edit(s)}
+                  className="rounded-lg border px-3 py-2 text-xs font-bold"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={() => remove(s._id)}
+                  className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600"
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
+function AdminPages() {
+  const qc = useQueryClient();
+  const { data: pages = [], isLoading } = useQuery({
+    queryKey: ["admin-pages"],
+    queryFn: () => apiFetch("/admin/pages"),
+  });
+  const blank = { title: "", slug: "", content: "", published: true };
+  const [form, setForm] = useState(blank);
+  const [editing, setEditing] = useState("");
+  const [saving, setSaving] = useState(false);
+  const change = (k, v) => setForm((old) => ({ ...old, [k]: v }));
+
+  function edit(p) {
+    setEditing(p._id);
+    setForm({
+      title: p.title || "",
+      slug: p.slug || "",
+      content: p.content || "",
+      published: !!p.published,
+    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  async function save(e) {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      await api(editing ? `/admin/pages/${editing}` : "/admin/pages", {
+        method: editing ? "PATCH" : "POST",
+        body: form,
+      });
+      await qc.invalidateQueries({ queryKey: ["admin-pages"] });
+      setEditing("");
+      setForm(blank);
+      msg("Page saved");
+    } catch (e) {
+      msg(e.message, "error");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function remove(id) {
+    const ok = await Swal.fire({
+      title: "Delete this page?",
+      text: "This page will no longer be available on the store.",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonColor: "#dc2626",
+    });
+    if (!ok.isConfirmed) return;
+    try {
+      await api(`/admin/pages/${id}`, { method: "DELETE" });
+      await qc.invalidateQueries({ queryKey: ["admin-pages"] });
+      msg("Page deleted");
+    } catch (e) {
+      msg(e.message, "error");
+    }
+  }
+
+  return (
+    <section className="adminmain">
+      <Heading
+        tag="STORE CONTENT"
+        title="Page Manager"
+        desc="Create and manage About, FAQ, Size Guide, campaign and other store pages."
+      />
+      <form
+        onSubmit={save}
+        className="mb-6 space-y-3 rounded-2xl border border-neutral-200 bg-white p-4 sm:p-6"
+      >
+        <h2 className="text-lg font-extrabold">
+          {editing ? "Edit page" : "Create new page"}
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-bold">
+            Page title
+            <input
+              required
+              value={form.title}
+              onChange={(e) => change("title", e.target.value)}
+              className="mt-1 min-h-11 w-full rounded-lg border px-3 text-sm font-normal"
+              placeholder="About Us"
+            />
+          </label>
+          <label className="text-xs font-bold">
+            URL slug
+            <input
+              required
+              value={form.slug}
+              onChange={(e) =>
+                change(
+                  "slug",
+                  e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"),
+                )
+              }
+              className="mt-1 min-h-11 w-full rounded-lg border px-3 text-sm font-normal"
+              placeholder="about-us"
+            />
+            <span className="mt-1 block font-normal text-neutral-400">
+              Store URL: /page/{form.slug || "your-page"}
+            </span>
+          </label>
+        </div>
+        <label className="block text-xs font-bold">
+          Page content
+          <textarea
+            required
+            rows={12}
+            value={form.content}
+            onChange={(e) => change("content", e.target.value)}
+            className="mt-1 w-full rounded-lg border p-3 text-sm font-normal"
+            placeholder="Write your page content here..."
+          />
+        </label>
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={form.published}
+            onChange={(e) => change("published", e.target.checked)}
+          />{" "}
+          Published
+        </label>
+        <div className="flex gap-2">
+          <button
+            disabled={saving}
+            className="rounded-lg bg-neutral-950 px-5 py-3 text-sm font-bold text-white"
+          >
+            {saving ? "Saving..." : editing ? "Update page" : "Create page"}
+          </button>
+          {editing && (
+            <button
+              type="button"
+              onClick={() => {
+                setEditing("");
+                setForm(blank);
+              }}
+              className="rounded-lg border px-5 py-3 text-sm font-bold"
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+      </form>
+      <div className="space-y-3">
+        {isLoading ? (
+          <Loader text="Loading pages" />
+        ) : (
+          pages.map((p) => (
+            <article
+              key={p._id}
+              className="flex flex-col gap-3 rounded-xl border border-neutral-200 bg-white p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <b>{p.title}</b>
+                <p className="mt-1 text-xs text-neutral-500">
+                  /page/{p.slug} · {p.published ? "Published" : "Draft"}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                <a
+                  href={`/page/${p.slug}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="rounded-lg border px-3 py-2 text-xs font-bold"
+                >
+                  View
+                </a>
+                <button
+                  onClick={() => edit(p)}
+                  className="rounded-lg border px-3 py-2 text-xs font-bold"
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={() => remove(p._id)}
+                  className="rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600"
+                >
+                  Delete
+                </button>
+              </div>
+            </article>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
+
+function DynamicPage() {
+  const { slug } = useParams();
+  const [page, setPage] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let live = true;
+    api(`/pages/${encodeURIComponent(slug)}`, { auth: false })
+      .then((p) => {
+        if (live) setPage(p);
+      })
+      .catch((e) => {
+        if (live) setError(e.message);
+      })
+      .finally(() => {
+        if (live) setLoading(false);
+      });
+    return () => {
+      live = false;
+    };
+  }, [slug]);
+
+  if (loading)
+    return (
+      <main className="wrap page">
+        <Loader text="Loading page" />
+      </main>
+    );
+  if (error || !page) return <NotFound />;
+
+  return (
+    <main className="wrap page">
+      <article className="mx-auto max-w-4xl rounded-2xl border border-neutral-200 bg-white p-5 sm:p-9">
+        <p className="text-xs font-bold uppercase tracking-widest text-orange-600">
+          Take It Easy
+        </p>
+        <h1 className="mt-2 text-3xl font-black">{page.title}</h1>
+        <div className="mt-6 whitespace-pre-wrap break-words text-sm leading-8 text-neutral-700">
+          {page.content}
+        </div>
+      </article>
+    </main>
+  );
+}
+
+function AdminDeliverySettings() {
+  const queryClient = useQueryClient();
+  const [f, setF] = useState({ dhaka: "", outside: "" });
+  const [busy, setBusy] = useState(false);
+  const { data, isLoading } = useQuery({
+    queryKey: ["admin-settings"],
+    queryFn: () => apiFetch("/admin/settings"),
+    staleTime: 0,
+  });
+
+  useEffect(() => {
+    if (data?.deliveryCharges) {
+      setF({
+        dhaka: String(data.deliveryCharges.dhaka ?? 60),
+        outside: String(data.deliveryCharges.outside ?? 130),
+      });
+    }
+  }, [data?.deliveryCharges]);
+
+  async function save(e) {
+    e.preventDefault();
+    setBusy(true);
+    try {
+      await api("/admin/settings", {
+        method: "PATCH",
+        body: JSON.stringify({
+          deliveryCharges: {
+            dhaka: Math.max(0, Number(f.dhaka || 0)),
+            outside: Math.max(0, Number(f.outside || 0)),
+          },
+        }),
+      });
+      msg("Global delivery charges updated");
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin-settings"] }),
+        queryClient.invalidateQueries({ queryKey: ["settings-delivery"] }),
+      ]);
+    } catch (e) {
+      msg(e.message, "error");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="adminmain">
+      <Heading
+        tag="SHIPPING"
+        title="Delivery settings."
+        desc="২টা zone-এর জন্য global delivery charge সেট করুন।"
+      />
+      {isLoading ? (
+        <Loader text="Loading settings" />
+      ) : (
+        <form className="box stack" onSubmit={save}>
+          <h2>Global delivery charges</h2>
+          <p className="text-sm text-neutral-500">
+            এই চার্জ সেইসব product-এ প্রযোজ্য হবে যেগুলোতে zone-specific charge
+            সেট করা নেই (0)।
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>
+              Inside Dhaka (৳)
+              <input
+                type="number"
+                min="0"
+                value={f.dhaka}
+                onChange={(e) => setF({ ...f, dhaka: e.target.value })}
+                required
+              />
+            </label>
+            <label>
+              Outside Dhaka (৳)
+              <input
+                type="number"
+                min="0"
+                value={f.outside}
+                onChange={(e) => setF({ ...f, outside: e.target.value })}
+                required
+              />
+            </label>
+          </div>
+          <button className="btn orange" disabled={busy}>
+            {busy ? (
+              <>
+                <InlineLoader dark /> Saving...
+              </>
+            ) : (
+              <>
+                Save global delivery charges <Check size={16} />
+              </>
             )}
+          </button>
+        </form>
+      )}
+    </section>
+  );
+}
+
+function StatCard({ label, value, tone = "neutral", icon: Icon }) {
+  const tones = {
+    neutral: "bg-neutral-50 text-neutral-900 ring-neutral-200",
+    amber: "bg-amber-50 text-amber-800 ring-amber-200",
+    violet: "bg-violet-50 text-violet-800 ring-violet-200",
+    emerald: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+    red: "bg-red-50 text-red-800 ring-red-200",
+    orange: "bg-orange-50 text-orange-800 ring-orange-200",
+  };
+  return (
+    <div
+      className={`rounded-2xl border bg-white p-3 ring-1 ring-inset ${tones[tone] || tones.neutral}`}
+    >
+      <div className="flex items-center justify-between">
+        <p className="text-[10px] font-extrabold uppercase tracking-wider opacity-80">
+          {label}
+        </p>
+        {Icon && <Icon size={14} className="opacity-70" />}
+      </div>
+      <p className="mt-1.5 text-xl font-black tabular-nums">{value}</p>
+    </div>
+  );
+}
+
+function AdminReports() {
+  const { adminToken } = useAuth();
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
+  const [loading, setLoading] = useState(false);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState("");
+  const [exporting, setExporting] = useState(false);
+
+  const buildQuery = (customStart, customEnd, customStatus) => {
+    const params = new URLSearchParams();
+    const s = customStart !== undefined ? customStart : startDate;
+    const e = customEnd !== undefined ? customEnd : endDate;
+    const st = customStatus !== undefined ? customStatus : statusFilter;
+    if (s) params.set("startDate", s);
+    if (e) params.set("endDate", e);
+    if (st !== "all") params.set("status", st);
+    return params.toString();
+  };
+
+  const fetchReport = async (customStart, customEnd, customStatus) => {
+    setLoading(true);
+    setError("");
+    try {
+      const qs = buildQuery(customStart, customEnd, customStatus);
+      const r = await api(`/admin/reports${qs ? "?" + qs : ""}`);
+      setData(r);
+    } catch (e) {
+      setError(e.message || "Failed to load report");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchReport();
+  }, []);
+
+  const downloadCsv = async () => {
+    setExporting(true);
+    try {
+      const qs = buildQuery();
+      const url = `${API_BASE}/admin/reports/export${qs ? "?" + qs : ""}`;
+      const res = await fetch(url, {
+        headers: { Authorization: `Bearer ${adminToken}` },
+      });
+      if (!res.ok) throw new Error("Export failed");
+      const blob = await res.blob();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `take-it-easy-report-${Date.now()}.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (e) {
+      msg(e.message || "Export failed", "error");
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const quickRange = (days) => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - days);
+    const fmt = (d) => d.toISOString().slice(0, 10);
+    const s = fmt(start);
+    const e = fmt(end);
+    setStartDate(s);
+    setEndDate(e);
+    fetchReport(s, e, statusFilter);
+  };
+
+  const s = data?.summary || {};
+  const statCards = [
+    {
+      label: "Total Revenue",
+      value: money(s.totalRevenue),
+      tone: "bg-emerald-50 text-emerald-800 ring-emerald-200",
+      icon: TrendingUp,
+    },
+    {
+      label: "Total Profit",
+      value: money(s.totalProfit),
+      tone:
+        Number(s.totalProfit) >= 0
+          ? "bg-blue-50 text-blue-800 ring-blue-200"
+          : "bg-red-50 text-red-800 ring-red-200",
+      icon: Wallet,
+    },
+    {
+      label: "Total Cost",
+      value: money(s.totalCost),
+      tone: "bg-stone-50 text-stone-800 ring-stone-200",
+      icon: CreditCard,
+    },
+    {
+      label: "Total Loss",
+      value: money(s.totalLoss),
+      tone: "bg-red-50 text-red-800 ring-red-200",
+      icon: AlertCircle,
+    },
+    {
+      label: "Total Waste",
+      value: money(s.totalWaste),
+      tone: "bg-amber-50 text-amber-800 ring-amber-200",
+      icon: XCircle,
+    },
+    {
+      label: "Delivery Collected",
+      value: money(s.totalDeliveryCollected),
+      tone: "bg-violet-50 text-violet-800 ring-violet-200",
+      icon: Truck,
+    },
+  ];
+  const orderStats = [
+    {
+      label: "Total Orders",
+      value: s.totalOrders || 0,
+      color: "text-neutral-900",
+    },
+    {
+      label: "Delivered",
+      value: s.deliveredOrders || 0,
+      color: "text-emerald-600",
+    },
+    {
+      label: "Cancelled",
+      value: s.cancelledOrders || 0,
+      color: "text-red-600",
+    },
+    { label: "Pending", value: s.pendingOrders || 0, color: "text-amber-600" },
+    { label: "Paid", value: s.paidOrders || 0, color: "text-blue-600" },
+    {
+      label: "Items Sold",
+      value: s.totalItemsSold || 0,
+      color: "text-violet-600",
+    },
+  ];
+
+  return (
+    <section className="adminmain">
+      <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <span className="text-[10px] font-extrabold uppercase tracking-[0.22em] text-orange-600">
+            ANALYTICS
+          </span>
+          <h1 className="mt-1 text-3xl font-black tracking-tight text-neutral-900 sm:text-4xl">
+            Reports
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500">
+            Profit, loss, waste এবং revenue breakdown — CSV export সহ।
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={downloadCsv}
+          disabled={exporting}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-neutral-950 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-neutral-800 disabled:opacity-60"
+        >
+          <Download size={15} className={exporting ? "animate-bounce" : ""} />
+          {exporting ? "Exporting..." : "Download CSV"}
+        </button>
+      </div>
+      <div className="mb-5 rounded-2xl border border-neutral-200 bg-white p-3 shadow-sm sm:p-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-neutral-600">
+              Start date
+            </span>
+            <input
+              type="date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              className="min-h-11 w-full rounded-lg border border-neutral-200 bg-neutral-50 px-3 text-sm outline-none focus:border-orange-500 focus:bg-white"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-neutral-600">
+              End date
+            </span>
+            <input
+              type="date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              className="min-h-11 w-full rounded-lg border border-neutral-200 bg-neutral-50 px-3 text-sm outline-none focus:border-orange-500 focus:bg-white"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1 block text-xs font-bold text-neutral-600">
+              Order status
+            </span>
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              className="min-h-11 w-full rounded-lg border border-neutral-200 bg-neutral-50 px-3 text-sm font-medium outline-none focus:border-orange-500 focus:bg-white"
+            >
+              <option value="all">All orders</option>
+              <option value="pending">Pending</option>
+              <option value="confirmed">Confirmed</option>
+              <option value="processing">Processing</option>
+              <option value="shipped">Shipped</option>
+              <option value="delivered">Delivered</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+          <div className="flex items-end gap-2">
+            <button
+              type="button"
+              onClick={fetchReport}
+              disabled={loading}
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-lg bg-orange-500 px-4 text-sm font-bold text-white transition hover:bg-orange-600 disabled:opacity-60"
+            >
+              <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
+              {loading ? "Loading..." : "Apply"}
+            </button>
           </div>
-        )}
-        {activeTab === "products" && (
-          <div className="rounded-2xl border border-neutral-200 bg-white p-6 text-center text-neutral-500">
-            Product management coming soon... (Configure via Server Admin API)
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {[
+            { label: "Today", days: 0 },
+            { label: "Last 7 days", days: 7 },
+            { label: "Last 30 days", days: 30 },
+            { label: "Last 90 days", days: 90 },
+            { label: "All time", days: null },
+          ].map((q) => (
+            <button
+              key={q.label}
+              type="button"
+              onClick={() => {
+                if (q.days === null) {
+                  setStartDate("");
+                  setEndDate("");
+                  fetchReport("", "", statusFilter);
+                } else {
+                  quickRange(q.days);
+                }
+              }}
+              className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-600 transition hover:border-orange-400 hover:text-orange-600"
+            >
+              {q.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      {error && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          {error}
+        </div>
+      )}
+      {loading && !data ? (
+        <div className="rounded-2xl border border-neutral-200 bg-white">
+          <Loader text="Loading report" />
+        </div>
+      ) : (
+        <>
+          <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {statCards.map((c) => {
+              const Icon = c.icon;
+              return (
+                <div
+                  key={c.label}
+                  className={`rounded-2xl border bg-white p-4 ring-1 ring-inset ${c.tone}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-extrabold uppercase tracking-wider opacity-80">
+                        {c.label}
+                      </p>
+                      <p className="mt-1.5 text-2xl font-black tabular-nums">
+                        {c.value}
+                      </p>
+                    </div>
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/60">
+                      <Icon size={18} />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        )}
+          <div className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            {orderStats.map((o) => (
+              <div
+                key={o.label}
+                className="rounded-2xl border border-neutral-200 bg-white p-3 text-center"
+              >
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-neutral-400">
+                  {o.label}
+                </p>
+                <p
+                  className={`mt-1 text-xl font-black tabular-nums ${o.color}`}
+                >
+                  {o.value}
+                </p>
+              </div>
+            ))}
+          </div>
+          <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+            <div className="border-b border-neutral-100 px-4 py-3 sm:px-5">
+              <h3 className="text-sm font-extrabold text-neutral-900">
+                Per-product breakdown
+              </h3>
+              <p className="text-[11px] text-neutral-500">
+                কোন product কত বিক্রি হয়েছে, কত profit/loss দিয়েছে
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[720px] text-sm">
+                <thead>
+                  <tr className="bg-neutral-50 text-left text-[10px] font-extrabold uppercase tracking-wider text-neutral-500">
+                    <th className="px-4 py-3">Product</th>
+                    <th className="px-4 py-3 text-right">Qty Sold</th>
+                    <th className="px-4 py-3 text-right">Revenue</th>
+                    <th className="px-4 py-3 text-right">Cost</th>
+                    <th className="px-4 py-3 text-right">Profit</th>
+                    <th className="px-4 py-3 text-right">Cancelled</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {(data?.perProduct || []).map((p) => (
+                    <tr key={p.productId} className="hover:bg-neutral-50">
+                      <td className="px-4 py-3 font-semibold text-neutral-900">
+                        {p.title}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {p.quantitySold}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums">
+                        {money(p.revenue)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-neutral-500">
+                        {money(p.cost)}
+                      </td>
+                      <td
+                        className={`px-4 py-3 text-right font-black tabular-nums ${p.profit >= 0 ? "text-emerald-600" : "text-red-600"}`}
+                      >
+                        {money(p.profit)}
+                      </td>
+                      <td className="px-4 py-3 text-right tabular-nums text-red-600">
+                        {p.cancelledQty || 0}
+                      </td>
+                    </tr>
+                  ))}
+                  {(!data?.perProduct || data.perProduct.length === 0) && (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-4 py-10 text-center text-neutral-400"
+                      >
+                        কোনো data পাওয়া যায়নি
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+/* Customer Profile */
+function Profile() {
+  const { customer, updateProfile, logoutCustomer } = useAuth();
+  const queryClient = useQueryClient();
+  const userId = customer?.user?.id || customer?.user?._id;
+
+  const [f, setF] = useState({
+    name: customer?.user?.name || "",
+    email: customer?.user?.email || "",
+    phone: customer?.user?.phone || "",
+  });
+
+  useEffect(() => {
+    setF({
+      name: customer?.user?.name || "",
+      email: customer?.user?.email || "",
+      phone: customer?.user?.phone || "",
+    });
+  }, [customer?.user?.name, customer?.user?.email, customer?.user?.phone]);
+
+  const {
+    data: orders = [],
+    isLoading: loadingOrders,
+    error: orderQueryError,
+    refetch: refetchOrders,
+    isFetching: ordersFetching,
+  } = useQuery({
+    queryKey: orderKeys.mine(userId),
+    queryFn: async () => {
+      const data = await apiFetch("/orders/mine");
+      return Array.isArray(data) ? data : [];
+    },
+    enabled: !!customer?.token && !!userId,
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    refetchOnMount: "always",
+    refetchInterval: 30000,
+    refetchIntervalInBackground: true,
+  });
+
+  const orderError = orderQueryError?.message || "";
+
+  if (!customer?.token) return <Navigate to="/login" replace />;
+
+  async function save(e) {
+    e.preventDefault();
+    try {
+      await updateProfile(f);
+      msg("Profile updated successfully.");
+      await queryClient.invalidateQueries({
+        queryKey: ["orders"],
+        refetchType: "all",
+      });
+    } catch (error) {
+      msg(error.message, "error");
+    }
+  }
+
+  function handleLogout() {
+    queryClient.removeQueries({ queryKey: ["orders"] });
+    logoutCustomer();
+  }
+
+  const statusStyles = {
+    pending: "bg-amber-50 text-amber-700 ring-amber-200",
+    confirmed: "bg-blue-50 text-blue-700 ring-blue-200",
+    processing: "bg-violet-50 text-violet-700 ring-violet-200",
+    shipped: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+    delivered: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+    cancelled: "bg-red-50 text-red-700 ring-red-200",
+  };
+
+  const paymentLabels = {
+    cod: "Cash on Delivery",
+    bkash: "bKash",
+    nagad: "Nagad",
+    rocket: "Rocket",
+  };
+
+  return (
+    <main className="wrap page tie-account-page">
+      <Heading
+        tag="YOUR ACCOUNT"
+        title="My account."
+        desc="Manage your personal information and track your purchases."
+      />
+      <div className="tie-account-layout">
+        <aside className="tie-account-sidebar">
+          <form className="box stack tie-profile-form" onSubmit={save}>
+            <div className="tie-profile-heading">
+              <div className="tie-profile-avatar">
+                <UserRound size={23} />
+              </div>
+              <div>
+                <h2>Account details</h2>
+                <p>Manage your profile</p>
+              </div>
+            </div>
+            <label>
+              Full name
+              <input
+                type="text"
+                value={f.name}
+                onChange={(e) => setF({ ...f, name: e.target.value })}
+                required
+              />
+            </label>
+            <label>
+              Email address
+              <input
+                type="email"
+                value={f.email}
+                onChange={(e) => setF({ ...f, email: e.target.value })}
+                required
+              />
+            </label>
+            <label>
+              Phone number
+              <input
+                type="tel"
+                value={f.phone}
+                onChange={(e) => setF({ ...f, phone: e.target.value })}
+              />
+            </label>
+            <button type="submit" className="btn orange wide">
+              Save changes
+            </button>
+            <button
+              type="button"
+              className="btn outline wide"
+              onClick={handleLogout}
+            >
+              <LogOut size={16} /> Log out
+            </button>
+          </form>
+        </aside>
+        <section className="tie-orders-section">
+          <div className="tie-orders-heading">
+            <div>
+              <span className="eyebrow">YOUR PURCHASES</span>
+              <h2>My orders</h2>
+              <p>Your orders, products and delivery information.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="tie-order-count">
+                {orders.length} {orders.length === 1 ? "order" : "orders"}
+              </span>
+              <button
+                type="button"
+                onClick={() => refetchOrders()}
+                disabled={ordersFetching}
+                className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-bold text-neutral-600 transition hover:border-orange-400 hover:text-orange-600 disabled:opacity-60"
+              >
+                <RefreshCw
+                  size={12}
+                  className={ordersFetching ? "animate-spin" : ""}
+                />{" "}
+                Refresh
+              </button>
+            </div>
+          </div>
+          {loadingOrders ? (
+            <Loader text="Loading your orders" />
+          ) : orderError ? (
+            <div className="tie-orders-message">
+              <p className="text-red-600">{orderError}</p>
+              <button
+                type="button"
+                className="btn outline"
+                onClick={() => refetchOrders()}
+              >
+                Try again
+              </button>
+            </div>
+          ) : orders.length === 0 ? (
+            <div className="tie-orders-message">
+              <ShoppingBag size={36} />
+              <h3>No orders yet</h3>
+              <p>
+                Your purchases will appear here after you place an order while
+                logged in.
+              </p>
+              <Link to="/products" className="btn orange">
+                Shop now <ArrowRight size={17} />
+              </Link>
+            </div>
+          ) : (
+            <div className="tie-orders-grid">
+              {orders.map((order) => {
+                const status = String(order.status || "pending").toLowerCase();
+                const zone = order.deliveryZone;
+                return (
+                  <article className="tie-order-card" key={order._id}>
+                    <div className="tie-order-card-header">
+                      <div className="tie-order-number">
+                        <span>ORDER NUMBER</span>
+                        <h3>{order.orderNumber || order._id}</h3>
+                        {order.createdAt && (
+                          <p>
+                            {new Date(order.createdAt).toLocaleDateString(
+                              "en-GB",
+                              {
+                                day: "2-digit",
+                                month: "short",
+                                year: "numeric",
+                              },
+                            )}
+                          </p>
+                        )}
+                      </div>
+                      <span
+                        className={`tie-status ${statusStyles[status] || "bg-stone-100 text-stone-700 ring-stone-200"}`}
+                      >
+                        {status.replaceAll("_", " ")}
+                      </span>
+                    </div>
+                    <div className="tie-order-items">
+                      {(order.items || []).map((item, index) => (
+                        <div
+                          className="tie-order-item"
+                          key={`${order._id}-${index}`}
+                        >
+                          <div className="tie-order-image">
+                            <img
+                              src={
+                                item.image ||
+                                "https://placehold.co/300x375?text=Take+It+Easy"
+                              }
+                              alt={item.title || "Ordered product"}
+                              loading="lazy"
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src =
+                                  "https://placehold.co/300x375?text=Product";
+                              }}
+                            />
+                          </div>
+                          <div className="tie-order-product-info">
+                            <h4>{item.title || "Product"}</h4>
+                            <p>Quantity: {item.quantity || 1}</p>
+                            {item.size && <p>Size: {item.size}</p>}
+                            <span>{money(item.price)} each</span>
+                          </div>
+                          <strong className="tie-item-total">
+                            {money(
+                              Number(item.price || 0) *
+                                Number(item.quantity || 1),
+                            )}
+                          </strong>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="tie-order-summary">
+                      <div>
+                        <span>Subtotal</span>
+                        <span>{money(order.subtotal)}</span>
+                      </div>
+                      <div>
+                        <span>
+                          Delivery charge
+                          {zone && ZONE_LABELS[zone] ? (
+                            <> · {ZONE_LABELS[zone]}</>
+                          ) : null}
+                        </span>
+                        <span>{money(order.deliveryCharge)}</span>
+                      </div>
+                      <div className="tie-total-row">
+                        <strong>Total</strong>
+                        <strong>{money(order.total)}</strong>
+                      </div>
+                    </div>
+                    <div className="tie-order-bottom">
+                      <div className="tie-payment">
+                        <span>PAYMENT METHOD</span>
+                        <strong>
+                          {paymentLabels[order.paymentMethod] ||
+                            order.paymentMethod ||
+                            "Not specified"}
+                        </strong>
+                      </div>
+                      <Link
+                        className="tie-track-button"
+                        to={`/track-order?order=${encodeURIComponent(order.orderNumber || "")}&phone=${encodeURIComponent(order.phone || "")}`}
+                      >
+                        Track order <ArrowRight size={15} />
+                      </Link>
+                    </div>
+                    {(order.address || order.city) && (
+                      <div className="tie-delivery-address">
+                        <span>DELIVERY ADDRESS</span>
+                        <p>
+                          {order.address}
+                          {order.city ? `, ${order.city}` : ""}
+                        </p>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
       </div>
     </main>
   );
 }
 
-/* App Root */
+function NotFound() {
+  return (
+    <main className="wrap page">
+      <Heading tag="404" title="Page not found." />
+      <Link className="btn orange" to="/">
+        Back home
+      </Link>
+    </main>
+  );
+}
+
+/* Main App */
 export default function App() {
   const cart = useCart();
-
   return (
     <C.Provider value={cart}>
       <FontSetup />
@@ -3763,12 +7168,33 @@ export default function App() {
           <Route path="/cart" element={<Cart />} />
           <Route path="/checkout" element={<Checkout />} />
           <Route path="/track-order" element={<Track />} />
+          <Route path="/contact" element={<Contact />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/page/:slug" element={<DynamicPage />} />
         </Route>
+        <Route path="/admin/login" element={<AdminLogin />} />
+        <Route element={<AdminGuard />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Dashboard />} />
+            <Route path="new-orders" element={<NewOrders />} />
+            <Route path="products" element={<AdminProducts />} />
+            <Route path="banners" element={<AdminBanners />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="delivery" element={<AdminDeliverySettings />} />
+            <Route path="reports" element={<AdminReports />} />
+            <Route path="homepage" element={<AdminHomepageSections />} />
+            <Route path="pages" element={<AdminPages />} />
+          </Route>
+        </Route>
+        <Route path="*" element={<NotFound />} />
       </Routes>
     </C.Provider>
   );
+}
+
+function AdminGuard() {
+  const { adminToken } = useAuth();
+  return adminToken ? <Outlet /> : <Navigate to="/admin/login" replace />;
 }
