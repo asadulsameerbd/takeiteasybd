@@ -65,6 +65,12 @@ import logo from "./assets/logo.jpeg";
 import logobgl from "./assets/logobgl.png";
 const favicon = "/favicon.png";
 
+import SpecialShowcase from "./SpecialShowcase";
+import DynamicPage from "./DynamicPage";
+import SpecialProductsAdmin from "./admin/SpecialProductsAdmin";
+import SectionsAdmin from "./admin/SectionsAdmin";
+import PagesAdmin from "./admin/PagesAdmin";
+
 import bkashLogo from "./assets/bkash.png";
 import nagadLogo from "./assets/nagad.svg";
 import rocketLogo from "./assets/rocket.webp";
@@ -358,11 +364,22 @@ function useCart() {
 }
 
 /* Header */
+/* Header */
 function Header() {
   const { count } = useContext(C);
   const { customer, logoutCustomer } = useAuth();
   const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
+
+  // ✅ নতুন: ডাইনামিক পেজের জন্য স্টেট
+  const [dynamicPages, setDynamicPages] = useState([]);
+
+  // ✅ নতুন: ডাইনামিক পেজ লোড করা
+  useEffect(() => {
+    api("/store-pages/nav", { auth: false })
+      .then((d) => setDynamicPages(Array.isArray(d) ? d : []))
+      .catch(() => setDynamicPages([]));
+  }, []);
 
   function handleLogout() {
     queryClient.removeQueries({ queryKey: ["orders"] });
@@ -398,6 +415,17 @@ function Header() {
           <Link to="/track-order" onClick={() => setOpen(false)}>
             Track order
           </Link>
+
+          {/* ✅ নতুন: ডাইনামিক পেজের লিংক */}
+          {dynamicPages.map((p) => (
+            <Link
+              key={p._id}
+              to={`/page/${p.slug}`}
+              onClick={() => setOpen(false)}
+            >
+              {p.title}
+            </Link>
+          ))}
         </nav>
 
         <div className="actions">
@@ -1100,7 +1128,7 @@ function Home() {
         </div>
       </section>
 
-      {/* ✅ সার্চ সেকশন (গ্যাপ কমানো হয়েছে) */}
+      {/* ✅ সার্চ সেকশন */}
       <section
         className="wrap tie-home-search"
         style={{ padding: "20px 0 0px", marginBottom: "-10px" }}
@@ -1130,6 +1158,12 @@ function Home() {
           </div>
         </form>
       </section>
+
+      {/* ✅ নতুন: স্পেশাল প্রোডাক্ট শোকেস */}
+      <SpecialShowcase
+        add={add}
+        onQuickBuy={(prod) => setQuickBuyProduct(prod)}
+      />
 
       {loading ? (
         <section className="wrap section">
@@ -1191,7 +1225,6 @@ function Home() {
     </main>
   );
 }
-
 /* ============================================================ */
 /* Products List Page (সব প্রোডাক্ট + ফিল্টার + সার্চ)         */
 /* ============================================================ */
@@ -3687,6 +3720,17 @@ function AdminNav() {
       <Link to="/admin/orders">Orders</Link>
       <Link to="/admin/homepage">Homepage Sections</Link>
       <Link to="/admin/pages">Pages</Link>
+
+      {/* ✅ নতুন: স্পেশাল প্রোডাক্ট */}
+      <Link to="/admin/special-products" className="flex items-center gap-2">
+        <Tag size={14} /> Special Products
+      </Link>
+
+      {/* ✅ নতুন: সেকশন রি-অর্ডার */}
+      <Link to="/admin/sections" className="flex items-center gap-2">
+        <RefreshCw size={14} /> Reorder Sections
+      </Link>
+
       <Link to="/admin/delivery" className="flex items-center gap-2">
         <Truck size={14} /> Delivery Settings
       </Link>
@@ -7087,9 +7131,12 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/profile" element={<Profile />} />
+          {/* ✅ ডাইনামিক পেজের রাউট */}
           <Route path="/page/:slug" element={<DynamicPage />} />
         </Route>
+
         <Route path="/admin/login" element={<AdminLogin />} />
+
         <Route element={<AdminGuard />}>
           <Route path="/admin" element={<AdminLayout />}>
             <Route index element={<Dashboard />} />
@@ -7099,10 +7146,21 @@ export default function App() {
             <Route path="orders" element={<AdminOrders />} />
             <Route path="delivery" element={<AdminDeliverySettings />} />
             <Route path="reports" element={<AdminReports />} />
+
+            {/* ✅ হোমপেজ সেকশন (রি-অর্ডারসহ) */}
             <Route path="homepage" element={<AdminHomepageSections />} />
-            <Route path="pages" element={<AdminPages />} />
+
+            {/* ✅ নতুন: স্পেশাল প্রোডাক্ট ম্যানেজমেন্ট */}
+            <Route path="special-products" element={<SpecialProductsAdmin />} />
+
+            {/* ✅ নতুন: সেকশন রি-অর্ডার (উপরে-নিচে) */}
+            <Route path="sections" element={<SectionsAdmin />} />
+
+            {/* ✅ নতুন: কাস্টম পেজ (HTML/CSS) */}
+            <Route path="pages" element={<PagesAdmin />} />
           </Route>
         </Route>
+
         <Route path="*" element={<NotFound />} />
       </Routes>
     </C.Provider>
