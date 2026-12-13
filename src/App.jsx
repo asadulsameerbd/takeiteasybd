@@ -1080,7 +1080,11 @@ function PromoSection() {
           </button>
           {/* Placeholder for Image */}
           <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
-             <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80" alt="Groceries" className="h-full w-full object-cover mask-image-gradient" />
+            <img
+              src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80"
+              alt="Groceries"
+              className="h-full w-full object-cover mask-image-gradient"
+            />
           </div>
         </div>
 
@@ -1099,14 +1103,18 @@ function PromoSection() {
             Shop Now <ArrowRight size={16} className="inline ml-1" />
           </button>
           {/* Placeholder for Image */}
-           <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
-             <img src="https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=600&q=80" alt="Momos" className="h-full w-full object-cover mask-image-gradient" />
+          <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
+            <img
+              src="https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=600&q=80"
+              alt="Momos"
+              className="h-full w-full object-cover mask-image-gradient"
+            />
           </div>
         </div>
       </div>
     </section>
   );
-}s
+}
 /* ============================================================ */
 /* Home Page                                                    */
 /* ============================================================ */
