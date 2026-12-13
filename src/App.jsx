@@ -930,6 +930,136 @@ function Heading({ tag, title, desc }) {
 /* ============================================================ */
 /* Top Selling vertical product card                            */
 /* ============================================================ */
+
+function TopSellingCard({ p, add, onQuickBuy }) {
+  const out = isProductOutOfStock(p);
+  const discount = getDiscountInfo(p);
+  const hasSale = discount.percent > 0;
+  const navigate = useNavigate();
+
+  const handleBuyNow = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (out) return;
+
+    if (p.sizes?.length) {
+      onQuickBuy?.(p);
+    } else {
+      add(p, "", false);
+      navigate("/checkout");
+    }
+  };
+
+  return (
+    <article className="group relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.15)]">
+      <Link
+        to={`/product/${p.slug}`}
+        className="absolute inset-0 z-10"
+        aria-label={`View ${p.title}`}
+      />
+
+      {/* Image area */}
+      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-stone-100 to-stone-50">
+        <img
+          src={
+            p.images?.[0] || "https://placehold.co/600x750?text=Take+It+Easy"
+          }
+          alt={p.title}
+          loading="lazy"
+          className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${
+            out ? "opacity-60 grayscale" : ""
+          }`}
+        />
+
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
+
+        {/* Badges */}
+        {out ? (
+          <span className="absolute left-2 top-2 z-20 max-w-[calc(100%-1rem)] rounded-full bg-stone-900 px-2.5 py-1 text-[9px] font-extrabold uppercase leading-tight tracking-wide text-white shadow-lg sm:left-3 sm:top-3 sm:text-[10px]">
+            Stock Out
+          </span>
+        ) : (
+          hasSale && (
+            <span className="absolute left-2 top-2 z-20 max-w-[calc(100%-1rem)] rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-2.5 py-1 text-[9px] font-extrabold leading-tight text-white shadow-lg sm:left-3 sm:top-3 sm:text-[10px] sm:tracking-wide">
+              Save ৳
+              {Math.max(
+                0,
+                discount.original - Number(p.price || 0),
+              ).toLocaleString("en-BD")}
+            </span>
+          )
+        )}
+
+        {hasSale && (
+          <span className="absolute right-2 top-2 z-20 rounded-full bg-white/95 px-2 py-1 text-[9px] font-extrabold text-orange-600 shadow-sm backdrop-blur sm:right-3 sm:top-3 sm:text-[10px]">
+            {discount.percent}% OFF
+          </span>
+        )}
+      </div>
+
+      {/* Content */}
+      <div className="relative z-20 flex flex-1 flex-col p-3 sm:p-4">
+        {p.category && (
+          <p className="mb-1.5 truncate text-[9px] font-bold uppercase tracking-wider text-stone-500 sm:mb-2 sm:text-[10px] sm:tracking-[0.16em]">
+            {p.category}
+          </p>
+        )}
+
+        <Link
+          to={`/product/${p.slug}`}
+          className="line-clamp-2 min-h-[2.5rem] break-words text-[13px] font-semibold leading-5 text-stone-900 transition-colors group-hover:text-orange-700 sm:min-h-[3rem] sm:text-base sm:leading-6"
+        >
+          {p.title}
+        </Link>
+
+        <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:mt-3 sm:gap-x-2">
+          <strong className="text-base font-extrabold leading-tight tracking-tight text-stone-950 sm:text-lg">
+            {money(p.price)}
+          </strong>
+
+          {hasSale && (
+            <del className="text-[11px] font-medium text-stone-400 sm:text-sm">
+              {money(discount.original)}
+            </del>
+          )}
+        </div>
+
+        {/* Buy Now Button */}
+        {out ? (
+          <button
+            type="button"
+            disabled
+            aria-label="স্টক শেষ"
+            className="relative z-20 mt-3 flex min-h-10 w-full items-center justify-center gap-1 rounded-xl border border-stone-200 bg-stone-100 px-2 py-2 text-[11px] font-semibold leading-none text-stone-400 sm:mt-5 sm:min-h-11 sm:gap-2 sm:px-3 sm:py-3 sm:text-sm"
+          >
+            <XCircle size={14} className="hidden shrink-0 sm:block" />
+            <span className="hind whitespace-nowrap">স্টক শেষ</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleBuyNow}
+            aria-label={`Buy now: ${p.title}`}
+            className="relative z-20 mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1c1917] px-2 py-2 text-[11px] font-bold leading-none text-white shadow-sm transition-all duration-200 hover:bg-[#F54900] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-[0.98] sm:mt-5 sm:min-h-11 sm:gap-2 sm:px-3 sm:py-3 sm:text-sm"
+          >
+            <ShoppingBag
+              size={14}
+              className="hidden shrink-0 sm:block"
+              aria-hidden="true"
+            />
+            <span className="whitespace-nowrap">Buy Now</span>
+            <ArrowUpRight
+              size={14}
+              aria-hidden="true"
+              className="hidden shrink-0 sm:block"
+            />
+          </button>
+        )}
+      </div>
+    </article>
+  );
+}
+
 function PromoSection() {
   return (
     <section className="wrap py-8">
@@ -950,11 +1080,7 @@ function PromoSection() {
           </button>
           {/* Placeholder for Image */}
           <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
-            <img
-              src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80"
-              alt="Groceries"
-              className="h-full w-full object-cover mask-image-gradient"
-            />
+             <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80" alt="Groceries" className="h-full w-full object-cover mask-image-gradient" />
           </div>
         </div>
 
@@ -973,73 +1099,14 @@ function PromoSection() {
             Shop Now <ArrowRight size={16} className="inline ml-1" />
           </button>
           {/* Placeholder for Image */}
-          <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
-            <img
-              src="https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=600&q=80"
-              alt="Momos"
-              className="h-full w-full object-cover mask-image-gradient"
-            />
+           <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
+             <img src="https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=600&q=80" alt="Momos" className="h-full w-full object-cover mask-image-gradient" />
           </div>
         </div>
       </div>
     </section>
   );
-}
-function PromoSection() {
-  return (
-    <section className="wrap py-8">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        {/* Orange Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-orange-500 to-orange-400 p-6 sm:p-8 text-white min-h-[200px] flex flex-col justify-center">
-          <span className="inline-flex w-max items-center gap-1 rounded-full bg-white/20 px-3 py-1 text-xs font-bold backdrop-blur mb-3">
-            ONLY THIS WEEK <ArrowUpRight size={14} />
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight max-w-[200px]">
-            Fresh from the farm to your doorstep
-          </h2>
-          <p className="mt-2 text-sm text-white/90 max-w-[220px]">
-            Handpicked organic fruits, vegetables & everyday essentials
-          </p>
-          <button className="mt-4 w-max rounded-full bg-white px-5 py-2 text-sm font-bold text-orange-600 shadow-sm hover:bg-gray-100 transition">
-            Shop Now <ArrowRight size={16} className="inline ml-1" />
-          </button>
-          {/* Placeholder for Image */}
-          <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
-            <img
-              src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=600&q=80"
-              alt="Groceries"
-              className="h-full w-full object-cover mask-image-gradient"
-            />
-          </div>
-        </div>
-
-        {/* Yellow Banner */}
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-yellow-400 to-amber-400 p-6 sm:p-8 text-neutral-900 min-h-[200px] flex flex-col justify-center">
-          <span className="inline-flex w-max items-center gap-1 rounded-full bg-white/40 px-3 py-1 text-xs font-bold backdrop-blur mb-3">
-            Only This Week <ArrowUpRight size={14} />
-          </span>
-          <h2 className="text-2xl sm:text-3xl font-extrabold leading-tight max-w-[220px]">
-            Make your grocery shopping easy with us
-          </h2>
-          <p className="mt-2 text-sm text-neutral-800/80 max-w-[220px]">
-            A different kind of grocery store
-          </p>
-          <button className="mt-4 w-max rounded-full bg-white px-5 py-2 text-sm font-bold text-neutral-900 shadow-sm hover:bg-gray-100 transition">
-            Shop Now <ArrowRight size={16} className="inline ml-1" />
-          </button>
-          {/* Placeholder for Image */}
-          <div className="absolute right-0 bottom-0 top-0 w-1/2 hidden sm:block">
-            <img
-              src="https://images.unsplash.com/photo-1626200419199-391ae4be7a41?auto=format&fit=crop&w=600&q=80"
-              alt="Momos"
-              className="h-full w-full object-cover mask-image-gradient"
-            />
-          </div>
-        </div>
-      </div>
-    </section>
-  );
-}
+}s
 /* ============================================================ */
 /* Home Page                                                    */
 /* ============================================================ */
@@ -1220,6 +1287,7 @@ function Home() {
           )}
         </div>
       </section>
+
       <PromoSection />
 
       {/* ✅ সার্চ সেকশন (গ্যাপ কমানো হয়েছে) */}
