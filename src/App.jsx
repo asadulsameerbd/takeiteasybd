@@ -941,7 +941,7 @@ function TopSellingCard({ p, add, onQuickBuy }) {
       {/* Product Image */}
       <Link
         to={`/product/${p.slug}`}
-        className="relative block w-[35%] shrink-0 overflow-hidden bg-stone-50 p-2 sm:w-[40%] sm:p-4"
+        className="relative block w-[45%] shrink-0 overflow-hidden bg-stone-50 p-3 sm:w-[40%] sm:p-4"
         aria-label={`View ${p.title}`}
       >
         <img
@@ -958,7 +958,7 @@ function TopSellingCard({ p, add, onQuickBuy }) {
 
       {/* Product Details */}
       <div className="relative z-20 flex min-w-0 flex-1 flex-col justify-center p-3 sm:p-4">
-        {/* Best Selling Badge - positioned top right */}
+        {/* Best Selling Badge */}
         <span className="absolute right-0 top-0 rounded-bl-lg bg-red-600 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wider text-white sm:px-3 sm:py-1.5 sm:text-[10px]">
           <TrendingUp size={10} className="mr-1 inline" />
           Best Selling
@@ -972,7 +972,7 @@ function TopSellingCard({ p, add, onQuickBuy }) {
 
         <Link
           to={`/product/${p.slug}`}
-          className="line-clamp-2 pr-16 text-sm font-bold leading-snug text-stone-900 transition-colors hover:text-orange-700 sm:text-base"
+          className="line-clamp-2 pr-14 text-sm font-bold leading-snug text-stone-900 transition-colors hover:text-orange-700 sm:text-base"
         >
           {p.title}
         </Link>
@@ -1000,23 +1000,23 @@ function TopSellingCard({ p, add, onQuickBuy }) {
             Stock Out
           </button>
         ) : (
-          <div className="mt-3 flex flex-wrap gap-2 sm:mt-4">
+          <div className="mt-3 flex flex-col gap-2 sm:mt-4">
             <button
               type="button"
               onClick={() => (p.sizes?.length ? onQuickBuy?.(p) : add(p))}
-              className="flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1.5 text-[10px] font-bold text-neutral-700 transition-all hover:border-orange-500 hover:text-orange-600 sm:min-h-[40px] sm:px-3 sm:text-xs"
+              className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-md border border-neutral-200 bg-white px-2 py-1.5 text-[11px] font-bold text-neutral-700 transition-all hover:border-orange-500 hover:text-orange-600 sm:min-h-[40px] sm:text-xs"
             >
               <ShoppingBag size={14} />
-              <span className="whitespace-nowrap">Add to Cart</span>
+              <span>Add to Cart</span>
             </button>
 
             <button
               type="button"
               onClick={handleQuickBuy}
-              className="flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-md bg-orange-500 px-2 py-1.5 text-[10px] font-bold text-white transition-all hover:bg-orange-600 sm:min-h-[40px] sm:px-3 sm:text-xs"
+              className="flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-md bg-orange-500 px-2 py-1.5 text-[11px] font-bold text-white transition-all hover:bg-orange-600 sm:min-h-[40px] sm:text-xs"
             >
               <ShoppingBag size={14} />
-              <span className="whitespace-nowrap">Buy Now</span>
+              <span>Buy Now</span>
             </button>
           </div>
         )}
