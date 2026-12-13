@@ -925,50 +925,71 @@ function Heading({ tag, title, desc }) {
 function TopSellingCard({ p, add, onQuickBuy }) {
   const out = isProductOutOfStock(p);
   const discount = getDiscountInfo(p);
+  const savedAmount = Math.max(
+    0,
+    Number(discount.original || 0) - Number(p.price || 0),
+  );
+
   return (
-    <article className="tie-top-selling-card">
-      <span className="tie-top-selling-badge rounded-full bg-gradient-to-r from-orange-500 to-red-500">
-        <span>♨</span> Best Selling
-      </span>
+    <article className="tie-top-selling-card relative grid min-w-0 grid-cols-[34%_minmax(0,1fr)] overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm transition-shadow hover:shadow-md">
       <Link
         to={`/product/${p.slug}`}
-        className="tie-top-selling-image"
+        className="tie-top-selling-image relative block min-w-0 overflow-hidden bg-stone-100"
         aria-label={`View ${p.title}`}
       >
         <img
           src={p.images?.[0] || "https://placehold.co/400x400?text=Product"}
           alt={p.title}
           loading="lazy"
-          className="rounded-xl "
+          className="h-full w-full object-contain transition-transform duration-300 hover:scale-[1.03]"
         />
+        <span className="absolute left-2 top-2 z-10 inline-flex items-center rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1 text-[10px] font-extrabold leading-none text-white shadow-md sm:left-3 sm:top-3 sm:text-xs">
+          <span className="mr-1">♨</span> Best Selling
+        </span>
+        {discount.percent > 0 && (
+          <span className="absolute right-2 top-2 z-10 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold text-orange-600 shadow-sm sm:right-3 sm:top-3 sm:text-xs">
+            {savedAmount > 0
+              ? `Save ৳${savedAmount}`
+              : `${discount.percent}% OFF`}
+          </span>
+        )}
       </Link>
-      <div className="tie-top-selling-info">
+
+      <div className="tie-top-selling-info flex min-w-0 flex-col justify-center p-3 sm:p-5 lg:p-6">
         <Link
           to={`/product/${p.slug}`}
-          className="tie-top-selling-name hover:text-[#CA3500]"
+          className="tie-top-selling-name line-clamp-2 text-sm font-bold leading-snug text-stone-900 transition-colors hover:text-[#CA3500] sm:text-base lg:text-lg"
         >
           {p.title}
         </Link>
-        <div className="tie-top-selling-price">
-          {discount.percent > 0 && <del>{money(discount.original)}</del>}
-          <strong>{money(p.price)}</strong>
+
+        <div className="tie-top-selling-price mt-2 flex flex-wrap items-baseline gap-2 sm:mt-3">
+          <strong className="text-base font-extrabold text-stone-900 sm:text-lg">
+            {money(p.price)}
+          </strong>
+          {discount.percent > 0 && (
+            <del className="text-xs font-medium text-stone-400 sm:text-sm">
+              {money(discount.original)}
+            </del>
+          )}
         </div>
-        <div className="tie-top-selling-actions">
+
+        <div className="tie-top-selling-actions mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3">
           <button
             type="button"
-            className="tie-top-selling-cart"
             disabled={out}
             onClick={() => (p.sizes?.length ? onQuickBuy(p) : add(p))}
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-stone-300 bg-white px-2.5 py-2 text-[10px] font-bold text-stone-800 transition-all hover:border-stone-900 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-11 sm:px-4 sm:text-xs"
           >
             <ShoppingBag size={14} /> Add to Cart
           </button>
           <button
             type="button"
-            className="tie-top-selling-buy"
             disabled={out}
             onClick={() => onQuickBuy(p)}
+            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-stone-900 to-stone-800 px-2.5 py-2 text-[10px] font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:from-black hover:to-stone-900 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-11 sm:px-4 sm:text-xs"
           >
-            <ShoppingBag size={14} /> Buy Now
+            <ShoppingBag size={14} /> Buy Now <span aria-hidden="true">↗</span>
           </button>
         </div>
       </div>
