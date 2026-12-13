@@ -922,76 +922,116 @@ function Heading({ tag, title, desc }) {
 /* ============================================================ */
 /* Top Selling horizontal product card                           */
 /* ============================================================ */
+
 function TopSellingCard({ p, add, onQuickBuy }) {
   const out = isProductOutOfStock(p);
   const discount = getDiscountInfo(p);
-  const savedAmount = Math.max(
-    0,
-    Number(discount.original || 0) - Number(p.price || 0),
-  );
+  const hasSale = discount.percent > 0;
+
+  const handleQuickBuy = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (out) return;
+    onQuickBuy?.(p);
+  };
 
   return (
-    <article className="tie-top-selling-card relative grid min-w-0 grid-cols-[34%_minmax(0,1fr)] overflow-hidden rounded-xl border border-stone-200 bg-white shadow-sm transition-shadow hover:shadow-md">
+    <article className="group relative flex h-full min-w-0 flex-row overflow-hidden rounded-2xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.15)]">
+      {/* Product Image */}
       <Link
         to={`/product/${p.slug}`}
-        className="tie-top-selling-image relative block min-w-0 overflow-hidden bg-stone-100"
+        className="relative block w-[42%] min-h-[230px] shrink-0 overflow-hidden bg-gradient-to-br from-stone-100 to-stone-50 sm:w-[40%] lg:w-[38%]"
         aria-label={`View ${p.title}`}
       >
         <img
-          src={p.images?.[0] || "https://placehold.co/400x400?text=Product"}
+          src={
+            p.images?.[0] || "https://placehold.co/600x750?text=Take+It+Easy"
+          }
           alt={p.title}
           loading="lazy"
-          className="h-full w-full object-contain transition-transform duration-300 hover:scale-[1.03]"
+          className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${
+            out ? "opacity-60 grayscale" : ""
+          }`}
         />
-        <span className="absolute left-2 top-2 z-10 inline-flex items-center rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1 text-[10px] font-extrabold leading-none text-white shadow-md sm:left-3 sm:top-3 sm:text-xs">
-          <span className="mr-1">♨</span> Best Selling
-        </span>
-        {discount.percent > 0 && (
-          <span className="absolute right-2 top-2 z-10 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-extrabold text-orange-600 shadow-sm sm:right-3 sm:top-3 sm:text-xs">
-            {savedAmount > 0
-              ? `Save ৳${savedAmount}`
-              : `${discount.percent}% OFF`}
+
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/20 via-transparent to-transparent" />
+
+        {out ? (
+          <span className="absolute left-2 top-2 z-20 rounded-full bg-stone-900 px-3 py-1 text-[9px] font-extrabold text-white sm:left-3 sm:top-3 sm:text-[10px]">
+            STOCK OUT
+          </span>
+        ) : (
+          <span className="absolute left-2 top-2 z-20 rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-3 py-1 text-[9px] font-extrabold text-white shadow-lg sm:left-3 sm:top-3 sm:text-[10px]">
+            ♨ BEST SELLING
+          </span>
+        )}
+
+        {hasSale && (
+          <span className="absolute right-2 top-2 z-20 rounded-full bg-white/95 px-2.5 py-1 text-[9px] font-extrabold text-orange-600 shadow-sm sm:right-3 sm:top-3 sm:text-[10px]">
+            {discount.percent}% OFF
           </span>
         )}
       </Link>
 
-      <div className="tie-top-selling-info flex min-w-0 flex-col justify-center p-3 sm:p-5 lg:p-6">
+      {/* Product Details */}
+      <div className="relative z-20 flex min-w-0 flex-1 flex-col justify-center p-3 sm:p-5 lg:p-7">
+        {p.category && (
+          <p className="mb-1.5 truncate text-[9px] font-bold uppercase tracking-[0.16em] text-stone-500 sm:text-[10px]">
+            {p.category}
+          </p>
+        )}
+
         <Link
           to={`/product/${p.slug}`}
-          className="tie-top-selling-name line-clamp-2 text-sm font-bold leading-snug text-stone-900 transition-colors hover:text-[#CA3500] sm:text-base lg:text-lg"
+          className="line-clamp-2 text-sm font-bold leading-snug text-stone-900 transition-colors hover:text-orange-700 sm:text-base lg:text-lg"
         >
           {p.title}
         </Link>
 
-        <div className="tie-top-selling-price mt-2 flex flex-wrap items-baseline gap-2 sm:mt-3">
-          <strong className="text-base font-extrabold text-stone-900 sm:text-lg">
+        {/* Price */}
+        <div className="mt-2 flex flex-wrap items-baseline gap-2 sm:mt-3">
+          <strong className="text-base font-extrabold text-stone-950 sm:text-lg">
             {money(p.price)}
           </strong>
-          {discount.percent > 0 && (
+
+          {hasSale && (
             <del className="text-xs font-medium text-stone-400 sm:text-sm">
               {money(discount.original)}
             </del>
           )}
         </div>
 
-        <div className="tie-top-selling-actions mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:gap-3">
+        {/* Buttons */}
+        {out ? (
           <button
             type="button"
-            disabled={out}
-            onClick={() => (p.sizes?.length ? onQuickBuy(p) : add(p))}
-            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full border border-stone-300 bg-white px-2.5 py-2 text-[10px] font-bold text-stone-800 transition-all hover:border-stone-900 hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-11 sm:px-4 sm:text-xs"
+            disabled
+            className="relative z-20 mt-3 flex min-h-10 w-full items-center justify-center rounded-xl border border-stone-200 bg-stone-100 px-3 py-2 text-xs font-semibold text-stone-400 sm:mt-5 sm:min-h-11 sm:text-sm"
           >
-            <ShoppingBag size={14} /> Add to Cart
+            Stock Out
           </button>
-          <button
-            type="button"
-            disabled={out}
-            onClick={() => onQuickBuy(p)}
-            className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-full bg-gradient-to-r from-stone-900 to-stone-800 px-2.5 py-2 text-[10px] font-bold text-white shadow-sm transition-all hover:-translate-y-0.5 hover:from-black hover:to-stone-900 hover:shadow-md disabled:cursor-not-allowed disabled:opacity-40 sm:min-h-11 sm:px-4 sm:text-xs"
-          >
-            <ShoppingBag size={14} /> Buy Now <span aria-hidden="true">↗</span>
-          </button>
-        </div>
+        ) : (
+          <div className="relative z-20 mt-3 flex flex-wrap gap-2 sm:mt-5">
+            <button
+              type="button"
+              onClick={() => (p.sizes?.length ? onQuickBuy?.(p) : add(p))}
+              className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-white px-2 py-2 text-[10px] font-bold text-stone-800 transition-all hover:border-stone-900 hover:bg-stone-50 sm:min-h-11 sm:px-3 sm:text-xs"
+            >
+              <ShoppingBag size={14} />
+              <span className="whitespace-nowrap">Add to Cart</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleQuickBuy}
+              className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-stone-900 to-stone-800 px-2 py-2 text-[10px] font-bold text-white shadow-sm transition-all hover:from-orange-500 hover:to-orange-600 hover:shadow-md active:scale-[0.98] sm:min-h-11 sm:px-3 sm:text-xs"
+            >
+              <ShoppingBag size={14} />
+              <span className="whitespace-nowrap">Buy Now</span>
+              <span className="hidden sm:inline">↗</span>
+            </button>
+          </div>
+        )}
       </div>
     </article>
   );
@@ -1245,7 +1285,7 @@ function Home() {
               </div>
 
               {sec.layout === "top-selling" ? (
-                <div className="tie-top-selling-grid">
+                <div className="grid grid-cols-1 gap-5">
                   {secProducts.map((p) => (
                     <TopSellingCard
                       key={p._id}
