@@ -667,6 +667,8 @@ function Card({ p, add, onQuickBuy }) {
 /* ============================================================ */
 function QuickBuyModal({ product, add, onClose }) {
   const p = product;
+  const navigate = useNavigate(); // ✅ SPA navigation
+
   const images = p.images?.length
     ? p.images
     : ["https://placehold.co/600x750?text=Take+It+Easy"];
@@ -716,15 +718,23 @@ function QuickBuyModal({ product, add, onClose }) {
       return;
     }
 
+    // ✅ cart-এ add (toast/pixel ছাড়া — duplicate এড়াতে)
     for (let i = 0; i < quantity; i++) {
-      add(p, selectedSize, i === 0);
+      add(p, selectedSize, false);
     }
+
+    // ✅ pixel AddToCart একবার fire (সঠিক quantity সহ)
+    pixel.addToCart(p, quantity, selectedSize);
+
     onClose();
+
+    // ✅ সরাসরি checkout-এ navigate
+    navigate("/checkout");
   };
 
   const handleViewDetails = () => {
     onClose();
-    location.href = `/product/${p.slug}`;
+    navigate(`/product/${p.slug}`); // ✅ SPA navigation
   };
 
   return (
