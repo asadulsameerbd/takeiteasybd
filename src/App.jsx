@@ -269,43 +269,55 @@ function useCart() {
     localStorage.setItem("tie_cart", JSON.stringify(cart));
   }, [cart]);
 
-  const add = (p, size = "", notify = true) => {
+  const add = (p, size = "", notify = true, quantity = 1) => {
+    const requestedQty = Math.max(1, Number(quantity) || 1);
     const available = size ? getSizeStock(p, size) : Number(p.stock || 0);
 
-    if (available <= 0) {
+    if (available < requestedQty) {
       if (notify) {
-        msg(size ? `${size} সাইজ স্টক আউট।` : "এই পণ্যটি স্টক আউট।", "warning");
+        msg(
+          available <= 0
+            ? size
+              ? `${size} সাইজ স্টক আউট।`
+              : "এই পণ্যটি স্টক আউট।"
+            : `এই সাইজে সর্বোচ্চ ${available} টি অর্ডার করা যাবে।`,
+          "warning",
+        );
       }
-      return;
+      return false;
     }
 
     const productZones = normalizeDeliveryCharges(p.deliveryCharges);
+    const key = p._id + ":" + size;
+    const found = cart.find((i) => i.key === key);
+    const nextCart = found
+      ? cart.map((i) =>
+          i.key === key ? { ...i, quantity: i.quantity + requestedQty } : i,
+        )
+      : [
+          ...cart,
+          {
+            key,
+            productId: p._id,
+            title: p.title,
+            image: p.images?.[0] || "",
+            price: p.price,
+            quantity: requestedQty,
+            size,
+            deliveryCharges: productZones,
+          },
+        ];
 
-    setCart((old) => {
-      const key = p._id + ":" + size;
-      const found = old.find((i) => i.key === key);
-
-      return found
-        ? old.map((i) =>
-            i.key === key ? { ...i, quantity: i.quantity + 1 } : i,
-          )
-        : [
-            ...old,
-            {
-              key,
-              productId: p._id,
-              title: p.title,
-              image: p.images?.[0] || "",
-              price: p.price,
-              quantity: 1,
-              size,
-              deliveryCharges: productZones,
-            },
-          ];
-    });
+    // Persist immediately so checkout can read the latest cart after navigation.
+    setCart(nextCart);
+    try {
+      localStorage.setItem("tie_cart", JSON.stringify(nextCart));
+    } catch (error) {
+      console.error("Could not persist cart", error);
+    }
 
     if (notify) {
-      pixel.addToCart(p, 1, size);
+      pixel.addToCart(p, requestedQty, size);
     }
 
     if (notify) {
@@ -314,7 +326,7 @@ function useCart() {
         position: "top-end",
         icon: "success",
         title: "কার্টে যোগ হয়েছে!",
-        text: `${p.title}${size ? ` (${size})` : ""} কার্টে যোগ করা হয়েছে।`,
+        text: `${p.title}${size ? ` (${size})` : ""} · ${requestedQty} টি কার্টে যোগ করা হয়েছে।`,
         showConfirmButton: false,
         timer: 3200,
         timerProgressBar: true,
@@ -329,6 +341,7 @@ function useCart() {
         },
       });
     }
+    return true;
   };
 
   const update = (key, q) =>
@@ -716,10 +729,11 @@ function QuickBuyModal({ product, add, onClose }) {
       return;
     }
 
-    for (let i = 0; i < quantity; i++) {
-      add(p, selectedSize, i === 0);
-    }
+    const added = add(p, selectedSize, true, quantity);
+    if (!added) return;
+
     onClose();
+    location.href = "/checkout";
   };
 
   const handleViewDetails = () => {
@@ -1245,6 +1259,8 @@ function Products() {
   const initialQuery = searchParams.get("q") || "";
 
   const [loading, setLoading] = useState(true);
+  // Product list state used by category, price and search filters.
+  const [products, setProducts] = useState([]);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState("All");
   const [minPrice, setMinPrice] = useState(0);
