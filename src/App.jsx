@@ -666,7 +666,6 @@ function Card({ p, add, onQuickBuy }) {
 /* Quick Buy Modal                                              */
 /* ============================================================ */
 function QuickBuyModal({ product, add, onClose }) {
-  const navigate = useNavigate();
   const p = product;
   const images = p.images?.length
     ? p.images
@@ -721,7 +720,6 @@ function QuickBuyModal({ product, add, onClose }) {
       add(p, selectedSize, i === 0);
     }
     onClose();
-    navigate("/checkout");
   };
 
   const handleViewDetails = () => {
@@ -921,145 +919,6 @@ function Heading({ tag, title, desc }) {
     </div>
   );
 }
-
-/* ============================================================ */
-/* Top Selling horizontal product card                           */
-/* ============================================================ */
-
-/* ============================================================ */
-/* ============================================================ */
-/* Top Selling vertical product card                            */
-/* ============================================================ */
-
-function TopSellingCard({ p, add, onQuickBuy }) {
-  const out = isProductOutOfStock(p);
-  const discount = getDiscountInfo(p);
-  const hasSale = discount.percent > 0;
-  const navigate = useNavigate();
-
-  const handleBuyNow = (e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (out) return;
-
-    if (p.sizes?.length) {
-      onQuickBuy?.(p);
-    } else {
-      add(p, "", false);
-      navigate("/checkout");
-    }
-  };
-
-  return (
-    <article className="group relative flex h-full w-full min-w-0 flex-col overflow-hidden rounded-2xl border border-stone-200/70 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:border-stone-300 hover:shadow-[0_12px_32px_-8px_rgba(0,0,0,0.15)]">
-      <Link
-        to={`/product/${p.slug}`}
-        className="absolute inset-0 z-10"
-        aria-label={`View ${p.title}`}
-      />
-
-      {/* Image area */}
-      <div className="relative aspect-square overflow-hidden bg-gradient-to-br from-stone-100 to-stone-50">
-        <img
-          src={
-            p.images?.[0] || "https://placehold.co/600x750?text=Take+It+Easy"
-          }
-          alt={p.title}
-          loading="lazy"
-          className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105 ${
-            out ? "opacity-60 grayscale" : ""
-          }`}
-        />
-
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent" />
-
-        {/* Badges */}
-        {out ? (
-          <span className="absolute left-2 top-2 z-20 max-w-[calc(100%-1rem)] rounded-full bg-stone-900 px-2.5 py-1 text-[9px] font-extrabold uppercase leading-tight tracking-wide text-white shadow-lg sm:left-3 sm:top-3 sm:text-[10px]">
-            Stock Out
-          </span>
-        ) : (
-          hasSale && (
-            <span className="absolute left-2 top-2 z-20 max-w-[calc(100%-1rem)] rounded-full bg-gradient-to-r from-orange-500 to-red-500 px-2.5 py-1 text-[9px] font-extrabold leading-tight text-white shadow-lg sm:left-3 sm:top-3 sm:text-[10px] sm:tracking-wide">
-              Save ৳
-              {Math.max(
-                0,
-                discount.original - Number(p.price || 0),
-              ).toLocaleString("en-BD")}
-            </span>
-          )
-        )}
-
-        {hasSale && (
-          <span className="absolute right-2 top-2 z-20 rounded-full bg-white/95 px-2 py-1 text-[9px] font-extrabold text-orange-600 shadow-sm backdrop-blur sm:right-3 sm:top-3 sm:text-[10px]">
-            {discount.percent}% OFF
-          </span>
-        )}
-      </div>
-
-      {/* Content */}
-      <div className="relative z-20 flex flex-1 flex-col p-3 sm:p-4">
-        {p.category && (
-          <p className="mb-1.5 truncate text-[9px] font-bold uppercase tracking-wider text-stone-500 sm:mb-2 sm:text-[10px] sm:tracking-[0.16em]">
-            {p.category}
-          </p>
-        )}
-
-        <Link
-          to={`/product/${p.slug}`}
-          className="line-clamp-2 min-h-[2.5rem] break-words text-[13px] font-semibold leading-5 text-stone-900 transition-colors group-hover:text-orange-700 sm:min-h-[3rem] sm:text-base sm:leading-6"
-        >
-          {p.title}
-        </Link>
-
-        <div className="mt-2 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 sm:mt-3 sm:gap-x-2">
-          <strong className="text-base font-extrabold leading-tight tracking-tight text-stone-950 sm:text-lg">
-            {money(p.price)}
-          </strong>
-
-          {hasSale && (
-            <del className="text-[11px] font-medium text-stone-400 sm:text-sm">
-              {money(discount.original)}
-            </del>
-          )}
-        </div>
-
-        {/* Buy Now Button */}
-        {out ? (
-          <button
-            type="button"
-            disabled
-            aria-label="স্টক শেষ"
-            className="relative z-20 mt-3 flex min-h-10 w-full items-center justify-center gap-1 rounded-xl border border-stone-200 bg-stone-100 px-2 py-2 text-[11px] font-semibold leading-none text-stone-400 sm:mt-5 sm:min-h-11 sm:gap-2 sm:px-3 sm:py-3 sm:text-sm"
-          >
-            <XCircle size={14} className="hidden shrink-0 sm:block" />
-            <span className="hind whitespace-nowrap">স্টক শেষ</span>
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={handleBuyNow}
-            aria-label={`Buy now: ${p.title}`}
-            className="relative z-20 mt-3 flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#1c1917] px-2 py-2 text-[11px] font-bold leading-none text-white shadow-sm transition-all duration-200 hover:bg-[#F54900] hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2 active:scale-[0.98] sm:mt-5 sm:min-h-11 sm:gap-2 sm:px-3 sm:py-3 sm:text-sm"
-          >
-            <ShoppingBag
-              size={14}
-              className="hidden shrink-0 sm:block"
-              aria-hidden="true"
-            />
-            <span className="whitespace-nowrap">Buy Now</span>
-            <ArrowUpRight
-              size={14}
-              aria-hidden="true"
-              className="hidden shrink-0 sm:block"
-            />
-          </button>
-        )}
-      </div>
-    </article>
-  );
-}
-
 /* ============================================================ */
 /* Home Page                                                    */
 /* ============================================================ */
@@ -1067,11 +926,28 @@ function Home() {
   const { add } = useContext(C);
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
-  const [products, setProducts] = useState([]);
-  const [banners, setBanners] = useState([]);
-  const [sections, setSections] = useState([]);
   const [slide, setSlide] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const {
+    data: homeData,
+    isLoading: loading,
+    error: homeError,
+  } = useQuery({
+    queryKey: ["store-home"],
+    queryFn: async () => {
+      const [banners, sections] = await Promise.all([
+        api("/banners", { auth: false }),
+        api("/homepage/sections", { auth: false }),
+      ]);
+      return {
+        banners: Array.isArray(banners) ? banners : [],
+        sections: Array.isArray(sections) ? sections : [],
+      };
+    },
+    staleTime: 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+  });
+  const banners = homeData?.banners || [];
+  const sections = homeData?.sections || [];
   const [quickBuyProduct, setQuickBuyProduct] = useState(null);
 
   const handleSearch = (e) => {
@@ -1087,20 +963,9 @@ function Home() {
   const bannerTimeoutRef = React.useRef(null);
 
   useEffect(() => {
-    setLoading(true);
-    Promise.all([
-      api("/products", { auth: false }),
-      api("/banners", { auth: false }),
-      api("/homepage/sections", { auth: false }).catch(() => []),
-    ])
-      .then(([p, b, s]) => {
-        setProducts(Array.isArray(p) ? p : []);
-        setBanners(Array.isArray(b) ? b : []);
-        setSections(Array.isArray(s) ? s : []);
-      })
-      .catch((e) => msg(e.message, "error"))
-      .finally(() => setLoading(false));
-  }, []);
+    if (homeError)
+      msg(homeError.message || "Failed to load homepage.", "error");
+  }, [homeError]);
 
   useEffect(() => {
     if (banners.length < 2) return;
@@ -1290,7 +1155,10 @@ function Home() {
           if (!secProducts.length) return null;
 
           return (
-            <section key={sec._id} className="wrap section">
+            <section
+              key={sec._id}
+              className={`wrap section ${sec.layout === "horizontal" ? "tie-horizontal-section" : ""}`}
+            >
               <div className="sectitle">
                 <div>
                   {sec.eyebrow && (
@@ -1307,11 +1175,11 @@ function Home() {
                 <Link to="/products">Shop all products ↗</Link>
               </div>
 
-              {sec.layout === "top-selling" ? (
-                <div className="top-selling-full-width">
-                  <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:gap-6">
+              {sec.layout === "horizontal" ? (
+                <div className="tie-horizontal-layout">
+                  <div className="tie-horizontal-products">
                     {secProducts.map((p) => (
-                      <TopSellingCard
+                      <Card
                         key={p._id}
                         p={p}
                         add={add}
@@ -1319,9 +1187,29 @@ function Home() {
                       />
                     ))}
                   </div>
+                  {sec.bannerImageUrl ? (
+                    <a
+                      className="tie-section-poster"
+                      href={sec.bannerLink || "/products"}
+                      aria-label={sec.bannerAlt || "Explore collection"}
+                    >
+                      <img
+                        src={sec.bannerImageUrl}
+                        alt={sec.bannerAlt || "Collection poster"}
+                        loading="lazy"
+                      />
+                    </a>
+                  ) : (
+                    <div className="tie-section-poster tie-section-poster-empty">
+                      <ImageIcon size={30} />
+                      <span>
+                        Upload a poster from Admin → Homepage Sections
+                      </span>
+                    </div>
+                  )}
                 </div>
               ) : (
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="grid">
                   {secProducts.map((p) => (
                     <Card
                       key={p._id}
@@ -1356,7 +1244,6 @@ function Products() {
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get("q") || "";
 
-  const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState(initialQuery);
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -3807,9 +3694,9 @@ function AdminNav() {
   const { data: newOrders = [] } = useQuery({
     queryKey: orderKeys.newOrders,
     queryFn: () => apiFetch("/admin/orders/new"),
-    refetchInterval: 3000,
-    refetchIntervalInBackground: true,
-    staleTime: 0,
+    refetchInterval: 15000,
+    refetchIntervalInBackground: false,
+    staleTime: 10 * 1000,
   });
 
   const newCount = newOrders.length;
@@ -3874,17 +3761,17 @@ function Dashboard() {
   const productsQuery = useQuery({
     queryKey: ["admin-products"],
     queryFn: () => apiFetch("/admin/products"),
-    staleTime: 0,
+    staleTime: 30 * 1000,
   });
   const bannersQuery = useQuery({
     queryKey: ["admin-banners"],
     queryFn: () => apiFetch("/admin/banners"),
-    staleTime: 0,
+    staleTime: 30 * 1000,
   });
   const ordersQuery = useQuery({
     queryKey: orderKeys.adminList,
     queryFn: () => apiFetch("/admin/orders"),
-    staleTime: 0,
+    staleTime: 30 * 1000,
   });
 
   const loading =
@@ -3980,7 +3867,7 @@ function AdminProducts() {
   } = useQuery({
     queryKey: ["admin-products"],
     queryFn: () => apiFetch("/admin/products"),
-    staleTime: 0,
+    staleTime: 30 * 1000,
   });
 
   async function refresh() {
@@ -4522,7 +4409,7 @@ function AdminBanners() {
   } = useQuery({
     queryKey: ["admin-banners"],
     queryFn: () => apiFetch("/admin/banners"),
-    staleTime: 0,
+    staleTime: 30 * 1000,
   });
 
   async function refresh() {
@@ -4747,9 +4634,9 @@ function NewOrders() {
   } = useQuery({
     queryKey: orderKeys.newOrders,
     queryFn: () => apiFetch("/admin/orders/new"),
-    refetchInterval: 3000,
-    refetchIntervalInBackground: true,
-    staleTime: 0,
+    refetchInterval: 15000,
+    refetchIntervalInBackground: false,
+    staleTime: 30 * 1000,
   });
 
   const errorMsg = error?.message || "";
@@ -5160,9 +5047,9 @@ function AdminOrders() {
   } = useQuery({
     queryKey: orderKeys.adminList,
     queryFn: () => apiFetch("/admin/orders"),
-    refetchInterval: 5000,
-    refetchIntervalInBackground: true,
-    staleTime: 0,
+    refetchInterval: 15000,
+    refetchIntervalInBackground: false,
+    staleTime: 30 * 1000,
   });
 
   const errorMsg = error?.message || "";
@@ -5905,16 +5792,21 @@ function AdminHomepageSections() {
     eyebrow: "",
     subtitle: "",
     mode: "manual",
-    layout: "standard",
     category: "",
     limit: 8,
     productIds: [],
+    layout: "grid",
+    bannerImageUrl: "",
+    bannerLink: "/products",
+    bannerAlt: "",
     active: true,
     sortOrder: 0,
   };
   const [form, setForm] = useState(blank);
   const [editing, setEditing] = useState("");
   const [saving, setSaving] = useState(false);
+  const [posterFile, setPosterFile] = useState(null);
+  const [posterPreview, setPosterPreview] = useState("");
   const set = (k, v) => setForm((old) => ({ ...old, [k]: v }));
 
   function edit(s) {
@@ -5925,6 +5817,8 @@ function AdminHomepageSections() {
       key: s.key || "",
       productIds: (s.productIds || []).map((p) => String(p._id || p)),
     });
+    setPosterFile(null);
+    setPosterPreview(s.bannerImageUrl || "");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -5932,17 +5826,29 @@ function AdminHomepageSections() {
     e.preventDefault();
     setSaving(true);
     try {
+      let bannerImageUrl = form.bannerImageUrl || "";
+      if (posterFile) {
+        const imageData = await fileData(posterFile, 1800, 0.86);
+        const uploaded = await api("/uploads/image", {
+          method: "POST",
+          body: { imageData },
+        });
+        bannerImageUrl = uploaded.imageUrl;
+      }
       await api(
         editing
           ? `/admin/homepage/sections/${editing}`
           : "/admin/homepage/sections",
         {
           method: editing ? "PATCH" : "POST",
-          body: form,
+          body: { ...form, bannerImageUrl },
         },
       );
       await qc.invalidateQueries({ queryKey: ["admin-home-sections"] });
+      await qc.invalidateQueries({ queryKey: ["store-home"] });
       setForm(blank);
+      setPosterFile(null);
+      setPosterPreview("");
       setEditing("");
       msg("Homepage section saved");
     } catch (err) {
@@ -5963,6 +5869,7 @@ function AdminHomepageSections() {
     try {
       await api(`/admin/homepage/sections/${id}`, { method: "DELETE" });
       await qc.invalidateQueries({ queryKey: ["admin-home-sections"] });
+      await qc.invalidateQueries({ queryKey: ["store-home"] });
       msg("Section deleted");
     } catch (e) {
       msg(e.message, "error");
@@ -6041,16 +5948,14 @@ function AdminHomepageSections() {
             </select>
           </label>
           <label className="text-xs font-bold">
-            Section design
+            Section layout
             <select
-              value={form.layout || "standard"}
+              value={form.layout}
               onChange={(e) => set("layout", e.target.value)}
               className="mt-1 min-h-11 w-full rounded-lg border bg-white px-3 text-sm font-normal"
             >
-              <option value="standard">Standard product cards</option>
-              <option value="top-selling">
-                Top Selling (horizontal cards)
-              </option>
+              <option value="grid">Standard product grid</option>
+              <option value="horizontal">Horizontal card + right poster</option>
             </select>
           </label>
           <label className="text-xs font-bold">
@@ -6118,6 +6023,68 @@ function AdminHomepageSections() {
             </p>
           </div>
         )}
+        {form.layout === "horizontal" && (
+          <div className="mt-4 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 p-4">
+            <h3 className="text-sm font-extrabold">
+              Right-side poster / banner
+            </h3>
+            <p className="mt-1 text-xs text-neutral-500">
+              Upload a landscape poster. It will appear beside this section's
+              product cards.
+            </p>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                setPosterFile(file);
+                setPosterPreview(URL.createObjectURL(file));
+              }}
+              className="mt-3 block w-full text-sm"
+            />
+            {posterPreview && (
+              <div className="mt-3 max-w-xl">
+                <img
+                  src={posterPreview}
+                  alt="Poster preview"
+                  className="max-h-64 w-full rounded-lg object-cover"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPosterFile(null);
+                    setPosterPreview("");
+                    set("bannerImageUrl", "");
+                  }}
+                  className="mt-2 rounded-lg border border-red-200 px-3 py-2 text-xs font-bold text-red-600"
+                >
+                  Remove poster
+                </button>
+              </div>
+            )}
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <label className="text-xs font-bold">
+                Poster link
+                <input
+                  value={form.bannerLink}
+                  onChange={(e) => set("bannerLink", e.target.value)}
+                  placeholder="/products"
+                  className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm font-normal"
+                />
+              </label>
+              <label className="text-xs font-bold">
+                Image alt text
+                <input
+                  value={form.bannerAlt}
+                  onChange={(e) => set("bannerAlt", e.target.value)}
+                  placeholder="Winter collection"
+                  className="mt-1 min-h-10 w-full rounded-lg border px-3 text-sm font-normal"
+                />
+              </label>
+            </div>
+          </div>
+        )}
         <label className="mt-4 flex items-center gap-2 text-sm">
           <input
             type="checkbox"
@@ -6166,11 +6133,6 @@ function AdminHomepageSections() {
                   <span className="rounded-full bg-neutral-100 px-2 py-1 text-[10px] font-bold">
                     {s.mode}
                   </span>
-                  {s.layout === "top-selling" && (
-                    <span className="rounded-full bg-orange-50 px-2 py-1 text-[10px] font-bold text-orange-700">
-                      Top Selling layout
-                    </span>
-                  )}
                   <span
                     className={`rounded-full px-2 py-1 text-[10px] font-bold ${s.active ? "bg-emerald-50 text-emerald-700" : "bg-neutral-100 text-neutral-500"}`}
                   >
@@ -6445,7 +6407,7 @@ function AdminDeliverySettings() {
   const { data, isLoading } = useQuery({
     queryKey: ["admin-settings"],
     queryFn: () => apiFetch("/admin/settings"),
-    staleTime: 0,
+    staleTime: 30 * 1000,
   });
 
   useEffect(() => {
@@ -6958,11 +6920,10 @@ function Profile() {
       return Array.isArray(data) ? data : [];
     },
     enabled: !!customer?.token && !!userId,
-    staleTime: 0,
-    refetchOnWindowFocus: true,
-    refetchOnMount: "always",
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: false,
     refetchInterval: 30000,
-    refetchIntervalInBackground: true,
+    refetchIntervalInBackground: false,
   });
 
   const orderError = orderQueryError?.message || "";

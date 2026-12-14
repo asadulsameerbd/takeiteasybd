@@ -69,7 +69,7 @@ export async function api(path, options = {}) {
       method,
       headers,
       body: finalBody,
-      cache: "no-store",
+      cache: method === "GET" ? "default" : "no-store",
       signal: controller.signal, // ✅ Abort signal পাস করা হলো
     });
   } catch (error) {

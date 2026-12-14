@@ -2122,18 +2122,66 @@ main.wrap.page.tie-account-page {
   }
 }
 
-/* ============ FULL WIDTH TOP SELLING SECTION ============ */
-/* এই ক্লাসটি শুধুমাত্র Top Selling সেকশনের জন্য ব্যবহৃত হবে */
-.top-selling-full-width {
-  width: 100%;
-  max-width: 100%;
-  padding-left: 16px;
-  padding-right: 16px;
+/* Homepage horizontal product + campaign poster layout */
+.tie-horizontal-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.9fr);
+  gap: 20px;
+  align-items: stretch;
 }
-
-@media (min-width: 768px) {
-  .top-selling-full-width {
-    padding-left: 32px;
-    padding-right: 32px;
+.tie-horizontal-products {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-content: start;
+  min-width: 0;
+}
+.tie-section-poster {
+  display: block;
+  min-width: 0;
+  min-height: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #f3f2f0;
+  position: relative;
+}
+.tie-section-poster img {
+  width: 100%;
+  height: 100%;
+  min-height: 360px;
+  max-height: 620px;
+  object-fit: cover;
+  transition: transform 0.45s ease;
+}
+.tie-section-poster:hover img {
+  transform: scale(1.025);
+}
+.tie-section-poster-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  color: #888;
+  text-align: center;
+  border: 1px dashed #d4d4d4;
+}
+@media (max-width: 900px) {
+  .tie-horizontal-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tie-section-poster img {
+    min-height: 260px;
+    max-height: 420px;
+  }
+}
+@media (max-width: 560px) {
+  .tie-horizontal-products {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tie-horizontal-layout {
+    gap: 14px;
   }
 }
