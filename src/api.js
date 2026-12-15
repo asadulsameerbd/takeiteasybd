@@ -29,6 +29,28 @@ function getToken(path = "") {
   }
 }
 
+// Public catalogue data is safe to keep briefly in memory while navigating
+// between routes. Never cache authenticated/customer/admin responses.
+const PUBLIC_GET_CACHE_TTL = 20 * 1000;
+const publicGetCache = new Map();
+const publicGetInflight = new Map();
+
+function canCachePublicGet(path, auth) {
+  if (auth !== false) return false;
+  return (
+    path === "/products" ||
+    path.startsWith("/products/") ||
+    path === "/banners" ||
+    path === "/homepage/sections" ||
+    path === "/settings/delivery" ||
+    path.startsWith("/pages/")
+  );
+}
+
+function clearPublicGetCache() {
+  publicGetCache.clear();
+}
+
 export async function api(path, options = {}) {
   const {
     method = "GET",
@@ -38,70 +60,99 @@ export async function api(path, options = {}) {
   } = options;
 
   const safePath = path.startsWith("/") ? path : `/${path}`;
-  const headers = { Accept: "application/json", ...extraHeaders };
+  const normalizedMethod = String(method).toUpperCase();
+  const cacheable =
+    normalizedMethod === "GET" && canCachePublicGet(safePath, auth);
+  const cacheKey = `${normalizedMethod}:${safePath}`;
 
-  let finalBody;
+  if (cacheable) {
+    const cached = publicGetCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
 
-  if (body !== undefined && body !== null) {
-    if (body instanceof FormData) {
-      finalBody = body;
-    } else {
-      headers["Content-Type"] = "application/json";
-      finalBody = typeof body === "string" ? body : JSON.stringify(body);
+    const pending = publicGetInflight.get(cacheKey);
+    if (pending) return pending;
+  }
+
+  const requestPromise = (async () => {
+    const headers = { Accept: "application/json", ...extraHeaders };
+    let finalBody;
+
+    if (body !== undefined && body !== null) {
+      if (body instanceof FormData) {
+        finalBody = body;
+      } else {
+        headers["Content-Type"] = "application/json";
+        finalBody = typeof body === "string" ? body : JSON.stringify(body);
+      }
+    }
+
+    if (auth) {
+      const token = getToken(safePath);
+      if (token) headers.Authorization = `Bearer ${token}`;
+    }
+
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
+    let response;
+
+    try {
+      response = await fetch(`${API_BASE}${safePath}`, {
+        method: normalizedMethod,
+        headers,
+        body: finalBody,
+        cache: normalizedMethod === "GET" ? "default" : "no-store",
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (error.name === "AbortError") {
+        throw new Error("Request timed out. Please try again.");
+      }
+      throw new Error("Server connection failed. Please try again.");
+    } finally {
+      clearTimeout(timeoutId);
+    }
+
+    const responseText = await response.text();
+    let data = null;
+
+    try {
+      data = responseText ? JSON.parse(responseText) : null;
+    } catch {
+      data = { message: responseText };
+    }
+
+    if (!response.ok) {
+      if (response.status === 401 && safePath.startsWith("/admin")) {
+        localStorage.removeItem("tie_auth");
+      }
+      throw new Error(data?.message || `Request failed (${response.status})`);
+    }
+
+    if (cacheable) {
+      publicGetCache.set(cacheKey, {
+        data,
+        expiresAt: Date.now() + PUBLIC_GET_CACHE_TTL,
+      });
+    } else if (normalizedMethod !== "GET") {
+      // A successful write may change public product/page/banner data.
+      clearPublicGetCache();
+    }
+
+    return data;
+  })();
+
+  if (cacheable) {
+    publicGetInflight.set(cacheKey, requestPromise);
+    try {
+      return await requestPromise;
+    } finally {
+      publicGetInflight.delete(cacheKey);
     }
   }
 
-  if (auth) {
-    const token = getToken(safePath);
-    if (token) {
-      headers.Authorization = `Bearer ${token}`;
-    }
-  }
-
-  let response;
-
-  // ✅ FIXED: Timeout যোগ করা হলো (15 সেকেন্ড)
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-  try {
-    response = await fetch(`${API_BASE}${safePath}`, {
-      method,
-      headers,
-      body: finalBody,
-      cache: method === "GET" ? "default" : "no-store",
-      signal: controller.signal, // ✅ Abort signal পাস করা হলো
-    });
-  } catch (error) {
-    // ✅ Timeout / Abort error আলাদাভাবে হ্যান্ডেল
-    if (error.name === "AbortError") {
-      throw new Error("Request timed out. Please try again.");
-    }
-    throw new Error("Server connection failed. Please try again.");
-  } finally {
-    // ✅ টাইমআউট ক্লিয়ার করা হলো (সফল বা ব্যর্থ যাই হোক)
-    clearTimeout(timeoutId);
-  }
-
-  const responseText = await response.text();
-
-  let data = null;
-
-  try {
-    data = responseText ? JSON.parse(responseText) : null;
-  } catch {
-    data = { message: responseText };
-  }
-
-  if (!response.ok) {
-    if (response.status === 401 && safePath.startsWith("/admin")) {
-      localStorage.removeItem("tie_auth");
-    }
-
-    throw new Error(data?.message || `Request failed (${response.status})`);
-  }
-
-  return data;
+  return requestPromise;
 }
 
 export async function apiFetch(path) {
